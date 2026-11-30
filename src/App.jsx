@@ -1,6 +1,7 @@
 import React, { Suspense, lazy } from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import V2 from './pages/V2';
+import NotFound from './pages/NotFound';
 
 // The classic dark portfolio is now the secondary route, so it is the one
 // that loads on demand. It brings its own stylesheets and the shooting-star
@@ -20,6 +21,10 @@ export default function App() {
             </Suspense>
           }
         />
+        {/* Without this, an unmatched path renders an empty #root: the host
+            rewrites every address to index.html, so a typo or a stale link
+            reaches the app and then matches nothing at all. */}
+        <Route path="*" element={<NotFound />} />
       </Routes>
     </Router>
   );
