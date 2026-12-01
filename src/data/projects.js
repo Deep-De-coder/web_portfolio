@@ -10,20 +10,20 @@
 // - `hidden` retires an entry from both routes while keeping its record here.
 
 import dresserImg from '../assets/projects/dresser.webp';
-import wardreamImg from '../assets/projects/wardream.png';
-import agmImg from '../assets/projects/agentguardmemory.png';
+import wardreamImg from '../assets/projects/wardream.webp';
+import agmImg from '../assets/projects/agentguardmemory.webp';
 import parsImg from '../assets/projects/parsfrontier.webp';
-import lowlightdiffusionImg from '../assets/projects/lowlightdiffusion.png';
-import healthcareImg from '../assets/projects/healthcare.png';
-import roadextract from '../assets/projects/roadextract.png';
-import transformersImg from '../assets/projects/transformersdeeplearning.png';
-import novelchatbot from '../assets/projects/novelchatbot.png';
-import gdp from '../assets/projects/gdp.png';
-import autoenvisionImg from '../assets/projects/autoenvision.png';
-import musicfiesta from '../assets/projects/musicfiesta.png';
-import carpriceedaImg from '../assets/projects/carpriceeda.png';
-import cubesImage from '../assets/projects/cubes.png';
-import coineeImg from '../assets/projects/coinee.png';
+import lowlightdiffusionImg from '../assets/projects/lowlightdiffusion.webp';
+import healthcareImg from '../assets/projects/healthcare.webp';
+import roadextract from '../assets/projects/roadextract.webp';
+import transformersImg from '../assets/projects/transformersdeeplearning.webp';
+import novelchatbot from '../assets/projects/novelchatbot.webp';
+import gdp from '../assets/projects/gdp.webp';
+import autoenvisionImg from '../assets/projects/autoenvision.webp';
+import musicfiesta from '../assets/projects/musicfiesta.webp';
+import carpriceedaImg from '../assets/projects/carpriceeda.webp';
+import cubesImage from '../assets/projects/cubes.webp';
+import coineeImg from '../assets/projects/coinee.webp';
 
 export const projects = [
   {
