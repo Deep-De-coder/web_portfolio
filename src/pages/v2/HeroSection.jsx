@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, Suspense, lazy } from 'react';
 import { motion } from 'framer-motion';
 import { copyToClipboard } from '../../utils/copyToClipboard';
+import HeroBackdrop from './HeroBackdrop';
 
 // Lazy so the type paints before the 3D layer is parsed; the reserved box
 // keeps the layout from shifting when it arrives.
@@ -125,7 +126,11 @@ export default function HeroSection() {
       className="v2-section"
       style={{ paddingTop: 'clamp(7rem, 14vh, 10rem)', paddingBottom: 'clamp(3.5rem, 8vh, 5.5rem)' }}
     >
-      <div className="v2-container">
+      <HeroBackdrop />
+
+      {/* Above the backdrop. .v2-section already establishes the stacking
+          context, so the canvas at z-index 0 stays inside this section. */}
+      <div className="v2-container" style={{ position: 'relative', zIndex: 1 }}>
         <div className="hero-grid">
           <motion.div {...rise(0.05)} style={{ width: AVATAR_SIZE, height: AVATAR_SIZE }}>
             <Suspense fallback={<div style={{ width: AVATAR_SIZE, height: AVATAR_SIZE }} />}>
