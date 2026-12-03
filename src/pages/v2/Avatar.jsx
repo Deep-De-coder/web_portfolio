@@ -10,10 +10,10 @@ import { getAssistantStatus, subscribeAssistantStatus } from './assistantStatus'
  * friendly machine rather than a likeness, which suits a page about building
  * AI systems.
  *
- * It sits on the edge of a hairline and lets its legs hang. The hairline is
- * the same device the rest of the page uses for structure, so the pose costs
- * one rule rather than a modelled desk, and without it a seated figure just
- * reads as floating.
+ * It hovers with its legs hanging and kicking. An earlier pass sat it on a
+ * drawn hairline to make the pose read as sitting rather than floating, but
+ * the rule read as a stray line behind the figure, so the figure carries the
+ * pose on its own now.
  *
  * It tracks the cursor across the whole window rather than only over its own
  * canvas, which is what makes it feel aware of you instead of like a widget.
@@ -26,7 +26,6 @@ import { getAssistantStatus, subscribeAssistantStatus } from './assistantStatus'
 const EYE = '#f2bcc8';
 const ORBIT = '#6e1f35';
 const SHELL = '#2a1f24';
-const LEDGE = '#c3b7b1';
 
 // How close the pointer has to come, in pixels, before it perks up and waves.
 const NOTICE_RADIUS = 170;
@@ -215,13 +214,6 @@ function Companion({ pointer, hop, reduced, status }) {
 
   return (
     <group ref={root} position={[0, BASE_Y, 0]}>
-      {/* The edge it is sitting on. One hairline, the same device the rest
-          of the page uses, rather than a modelled desk. */}
-      <mesh position={[0, -0.46, -0.06]}>
-        <boxGeometry args={[2.25, 0.015, 0.015]} />
-        <meshBasicMaterial color={LEDGE} transparent opacity={0.85} toneMapped={false} />
-      </mesh>
-
       {/* ---------------------------------------------------------- head */}
       <group ref={head} position={[0, 0.78, 0]}>
         <RoundedBox args={[1.06, 0.9, 0.84]} radius={0.27} smoothness={5}>
