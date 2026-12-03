@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { setAssistantStatus } from './assistantStatus';
 import { motion, AnimatePresence } from 'framer-motion';
 import ReactMarkdown from 'react-markdown';
 import {
@@ -290,6 +291,16 @@ export default function AskSection() {
   const hasMessages = messages.length > 0;
   const busy = isStreaming || isInitializing;
   const status = engineStatus({ isInitializing, isStreaming, mode });
+
+  // Publish what Erevna is doing so the companion in the hero can show it.
+  // Reset on unmount, or leaving the page mid-answer would strand it.
+  useEffect(() => {
+    if (isInitializing) setAssistantStatus('loading');
+    else if (isStreaming) setAssistantStatus('thinking');
+    else setAssistantStatus('idle');
+  }, [isInitializing, isStreaming]);
+
+  useEffect(() => () => setAssistantStatus('idle'), []);
 
   // Section entrance. Reduced motion keeps the fade (which conveys arrival)
   // and drops the travel (which is the part that causes trouble).

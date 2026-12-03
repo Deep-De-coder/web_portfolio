@@ -6,7 +6,10 @@ import { copyToClipboard } from '../../utils/copyToClipboard';
 // keeps the layout from shifting when it arrives.
 const Avatar = lazy(() => import('./Avatar'));
 
-const AVATAR_SIZE = 150;
+// Taller than it is wide: the companion is a seated full figure now, not a
+// floating head, so a square box would crop its legs.
+const AVATAR_W = 170;
+const AVATAR_H = 210;
 const EASE = [0.16, 1, 0.3, 1];
 
 const RESUME = {
@@ -127,9 +130,9 @@ export default function HeroSection() {
     >
       <div className="v2-container">
         <div className="hero-grid">
-          <motion.div {...rise(0.05)} style={{ width: AVATAR_SIZE, height: AVATAR_SIZE }}>
-            <Suspense fallback={<div style={{ width: AVATAR_SIZE, height: AVATAR_SIZE }} />}>
-              <Avatar size={AVATAR_SIZE} />
+          <motion.div {...rise(0.05)} style={{ width: AVATAR_W, height: AVATAR_H }}>
+            <Suspense fallback={<div style={{ width: AVATAR_W, height: AVATAR_H }} />}>
+              <Avatar width={AVATAR_W} height={AVATAR_H} />
             </Suspense>
           </motion.div>
 

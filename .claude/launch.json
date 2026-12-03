@@ -4,13 +4,25 @@
     {
       "name": "portfolio-dev",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["start"],
-      "port": 3000
+      "runtimeArgs": [
+        "start",
+        "--",
+        "--port",
+        "3100",
+        "--strictPort"
+      ],
+      "port": 3100
     },
     {
       "name": "portfolio-build",
       "runtimeExecutable": "npx",
-      "runtimeArgs": ["serve", "-s", "build", "-l", "3456"],
+      "runtimeArgs": [
+        "serve",
+        "-s",
+        "build",
+        "-l",
+        "3456"
+      ],
       "port": 3456
     }
   ]
