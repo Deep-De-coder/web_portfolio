@@ -18,12 +18,31 @@ export default function NavBar() {
   const [activeId, setActiveId] = useState(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const barRef = useRef(null);
+  const progressRef = useRef(null);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24);
+    const onScroll = () => {
+      setScrolled(window.scrollY > 24);
+
+      // Reading progress, written straight to the element. Holding this in
+      // state would re-render the whole masthead on every scroll frame to
+      // move one hairline, so the bar is driven by ref instead.
+      const bar = progressRef.current;
+      if (bar) {
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        const p = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+        bar.style.transform = `scaleX(${p})`;
+      }
+    };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    // The page gets taller as images load and sections expand, so the
+    // denominator has to be recomputed, not measured once.
+    window.addEventListener('resize', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
   }, []);
 
   // Scroll spy. The band is a horizontal slice across the middle of the
@@ -49,15 +68,32 @@ export default function NavBar() {
 
   useEffect(() => {
     if (!menuOpen) return undefined;
+
     const onKey = (e) => { if (e.key === 'Escape') setMenuOpen(false); };
-    const onClick = (e) => {
+
+    // pointerdown, not mousedown: on touch the synthetic mouse event only
+    // arrives after the gesture finishes, and on some of it never.
+    const onDown = (e) => {
       if (barRef.current && !barRef.current.contains(e.target)) setMenuOpen(false);
     };
+
+    // The sheet hangs off the masthead rather than covering the page, so
+    // leaving it open while the page moves underneath looks broken. The
+    // threshold is for mobile browsers that fire scroll events while they
+    // show or hide their own chrome, which would otherwise shut the menu
+    // the instant it opened.
+    const openedAt = window.scrollY;
+    const onScroll = () => {
+      if (Math.abs(window.scrollY - openedAt) > 24) setMenuOpen(false);
+    };
+
     document.addEventListener('keydown', onKey);
-    document.addEventListener('mousedown', onClick);
+    document.addEventListener('pointerdown', onDown);
+    window.addEventListener('scroll', onScroll, { passive: true });
     return () => {
       document.removeEventListener('keydown', onKey);
-      document.removeEventListener('mousedown', onClick);
+      document.removeEventListener('pointerdown', onDown);
+      window.removeEventListener('scroll', onScroll);
     };
   }, [menuOpen]);
 
@@ -145,6 +181,36 @@ export default function NavBar() {
             </svg>
           </button>
         </div>
+      </div>
+
+      {/* Reading progress. It rides the masthead's own bottom rule rather
+          than adding a second line to the page, and it only shows once the
+          rule itself does, so the top of the page stays clean. Decorative:
+          the figure is not information a reader needs announced. */}
+      <div
+        aria-hidden="true"
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          bottom: -1,
+          height: 2,
+          overflow: 'hidden',
+          opacity: scrolled ? 1 : 0,
+          transition: 'opacity 240ms var(--v2-ease)',
+          pointerEvents: 'none',
+        }}
+      >
+        <div
+          ref={progressRef}
+          style={{
+            height: '100%',
+            background: 'var(--v2-accent)',
+            transformOrigin: 'left center',
+            transform: 'scaleX(0)',
+            willChange: 'transform',
+          }}
+        />
       </div>
 
       <AnimatePresence>
