@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import Snow from './brief/Snow';
+import WinterScene from './brief/WinterScene';
 import { projects } from '../data/projects';
 import { RESUME_URL } from './v2/NavBar';
 import './v2/theme.css';
@@ -91,14 +92,11 @@ export default function Brief() {
     <div className={winter ? 'v2 brief brief--winter' : 'v2 brief'} style={{ minHeight: '100vh', position: 'relative' }}>
       {winter && <Snow />}
 
-      <main
-        className="v2-container"
-        style={{ position: 'relative', zIndex: 1, paddingBlock: 'clamp(4rem, 12vh, 7rem)' }}
-      >
-        <div style={{ maxWidth: '44rem' }}>
+      <main className="v2-container brief-main" style={{ position: 'relative', zIndex: 2 }}>
+        <div className="brief-card">
           <p className="v2-eyebrow">5-minute brief</p>
 
-          <h1 className="v2-display" style={{ marginTop: '1rem' }}>
+          <h1 className="v2-display" style={{ marginTop: '1rem', fontSize: 'clamp(2.5rem, 7vw, 4.5rem)' }}>
             Deep Shahane
           </h1>
 
@@ -139,12 +137,6 @@ export default function Brief() {
             </ul>
           </Section>
 
-          <Section title="What I'm looking for">
-            <p className="v2-body">
-              A founding or early engineer role. Open to remote or on-site roles in the US.
-            </p>
-          </Section>
-
           <Section title="See it working">
             <ul className="brief-list">
               {PROOF.map(p => (
@@ -176,6 +168,9 @@ export default function Brief() {
           </Section>
         </div>
       </main>
+
+      {/* After main so that on narrow screens, where it is in the flow, it ends the page. */}
+      {winter && <WinterScene />}
     </div>
   );
 }
