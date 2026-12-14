@@ -1,0 +1,60 @@
+/* Winter palette for /brief. Same token names as theme.css, so every shared
+   .v2-* class turns night blue without its own winter rule. */
+.v2.brief--winter {
+  --v2-bg: #0b1626;
+  --v2-bg-raised: #12213a;
+  --v2-surface-1: #12213a;
+  --v2-surface-2: #0f1c31;
+  --v2-surface-3: #182a47;
+
+  --v2-line-weak: rgba(214, 228, 247, 0.08);
+  --v2-line: rgba(214, 228, 247, 0.14);
+  --v2-line-strong: rgba(214, 228, 247, 0.26);
+
+  --v2-text: #f3f6fb;
+  --v2-text-2: #c9d4e5;
+  --v2-text-3: #a6b4ca;
+  --v2-text-4: #8a9ab3;
+
+  --v2-accent: #9fc4ec;
+  --v2-accent-2: #c4dcf5;
+  --v2-accent-soft: rgba(159, 196, 236, 0.08);
+  --v2-accent-glow: rgba(159, 196, 236, 0.2);
+
+  background: linear-gradient(180deg, #0b1626 0%, #13243f 100%);
+}
+
+.brief-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 1.125rem;
+}
+
+.brief-link {
+  color: var(--v2-text);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--v2-line-strong);
+  text-underline-offset: 3px;
+}
+
+.brief-link:hover { color: var(--v2-accent); text-decoration-color: currentColor; }
+
+/* Browsers drop backgrounds when printing or saving as PDF, which would leave
+   the winter page's light text on white paper. Print the paper palette. */
+@media print {
+  .v2.brief--winter {
+    --v2-text: #1a1416;
+    --v2-text-2: #463a3e;
+    --v2-text-3: #5c4e52;
+    --v2-text-4: #6f6165;
+    --v2-accent: #6e1f35;
+    --v2-line: #d9d0cb;
+    --v2-line-strong: #c3b7b1;
+    background: none;
+  }
+
+  .brief canvas { display: none; }
+}

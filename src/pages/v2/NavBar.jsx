@@ -10,7 +10,7 @@ const LINKS = [
   { label: 'Research', href: '#publications', id: 'publications' },
 ];
 
-const RESUME_URL =
+export const RESUME_URL =
   'https://drive.google.com/file/d/1q9-9VMk70cHw87K7mhuZKY6eKp7_j10X/view?usp=sharing';
 
 export default function NavBar() {
