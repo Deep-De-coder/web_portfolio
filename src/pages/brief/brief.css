@@ -86,26 +86,29 @@
   pointer-events: none;
 }
 
-/* Tree and snowman stay put in the side margins while the card scrolls. */
+/* Tree and snowman stay put in the side margins while the card scrolls. The
+   drift keeps its own height so it never reaches further up behind the text. */
+.brief--winter { --ground: clamp(52px, 9vh, 88px); }
+
 .brief-scene {
   position: fixed;
   inset: auto 0 0 0;
-  height: clamp(150px, 26vh, 260px);
+  height: clamp(220px, 38vh, 380px);
   pointer-events: none;
   z-index: 0;
 }
 
-.brief-scene__ground { position: absolute; left: 0; bottom: 0; width: 100%; height: 34%; }
-.brief-scene__tree { position: absolute; left: 4%; bottom: 20%; height: 82%; }
-.brief-scene__snowman { position: absolute; right: 5%; bottom: 17%; height: 66%; }
-.brief-scene__star { filter: drop-shadow(0 0 6px rgba(255, 215, 106, 0.8)); }
+.brief-scene__ground { position: absolute; left: 0; bottom: 0; width: 100%; height: var(--ground); }
+.brief-scene__tree { position: absolute; left: 4%; bottom: calc(var(--ground) * 0.58); height: 80%; }
+.brief-scene__snowman { position: absolute; right: 5%; bottom: calc(var(--ground) * 0.49); height: 62%; }
+.brief-scene__star { filter: drop-shadow(0 0 8px rgba(255, 215, 106, 0.8)); }
 
 /* Room for the card to scroll clear of the drift at the end of the page. */
-.brief--winter .brief-main { padding-bottom: calc(clamp(150px, 26vh, 260px) + 1rem); }
+.brief--winter .brief-main { padding-bottom: calc(var(--ground) + 2rem); }
 
-/* Without side margins the scene would sit behind the text, so it ends the
-   page instead. */
-@media (max-width: 1100px) {
+/* Without side margins wide enough for the tree, the scene would sit behind
+   the text, so it ends the page instead. */
+@media (max-width: 1200px) {
   .brief-scene { position: relative; }
   .brief--winter .brief-main { padding-bottom: 1rem; }
 }
