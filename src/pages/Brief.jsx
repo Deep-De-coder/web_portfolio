@@ -77,12 +77,28 @@ export default function Brief() {
     document.title = '5-minute brief · Deep Shahane';
     if (!winter) return () => { document.title = prevTitle; };
 
-    // index.css paints html/body paper-coloured, which shows as a cream band
-    // when a dark page overscrolls.
+    // Morning at the top of the page, night at the end. index.css paints
+    // html/body paper-coloured, so the overscroll band follows the sky too.
     const { documentElement: html, body } = document;
     const prev = [html.style.background, body.style.background];
-    html.style.background = body.style.background = '#0b1626';
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const max = html.scrollHeight - window.innerHeight;
+      const night = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+      html.style.setProperty('--night', night.toFixed(3));
+      html.style.background = body.style.background =
+        `color-mix(in srgb, #0b1626 ${Math.round(night * 100)}%, #7aa7d9)`;
+    };
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(update); };
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
     return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      html.style.removeProperty('--night');
       document.title = prevTitle;
       [html.style.background, body.style.background] = prev;
     };

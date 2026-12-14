@@ -24,6 +24,18 @@
   background: linear-gradient(180deg, #0b1626 0%, #13243f 100%);
 }
 
+/* The sky, pinned to the viewport: night laid over a winter morning, its
+   opacity --night set from scroll position (0 at the top, 1 at the end). */
+.brief--winter::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgb(11 22 38 / var(--night, 0)), rgb(19 36 63 / var(--night, 0))),
+    linear-gradient(180deg, #7aa7d9 0%, #b9d2ec 55%, #f3d9c6 100%);
+}
+
 .brief-main { padding-block: clamp(1.25rem, 3vh, 2rem) clamp(4rem, 12vh, 7rem); }
 
 .brief-card {
@@ -130,7 +142,7 @@
     background: none;
   }
 
-  .brief canvas, .brief-scene { display: none; }
+  .brief canvas, .brief-scene, .brief--winter::before { display: none; }
 
   .v2.brief .brief-card {
     background: none;
