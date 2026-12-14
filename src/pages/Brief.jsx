@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import Snow from './brief/Snow';
 import WinterScene from './brief/WinterScene';
+import { LuBox, LuBrainCircuit, LuShirt } from 'react-icons/lu';
 import { projects } from '../data/projects';
 import { RESUME_URL } from './v2/NavBar';
 import './v2/theme.css';
@@ -46,8 +47,15 @@ const HOW = [
 
 // Taken from projects.js so the links are the ones the home page shows. A
 // renamed project drops off here rather than breaking the page.
-const PROOF = ['Dresser', 'Agent Guard Memory', '2DGS SLAM (research)']
-  .map(title => projects.find(p => p.title === title))
+const PROOF = [
+  ['Dresser', LuShirt],
+  ['Agent Guard Memory', LuBrainCircuit],
+  ['2DGS SLAM (research)', LuBox],
+]
+  .map(([title, Icon]) => {
+    const p = projects.find(x => x.title === title);
+    return p && { ...p, Icon };
+  })
   .filter(Boolean);
 
 const CONTACT = [
@@ -132,12 +140,17 @@ export default function Brief() {
           </Section>
 
           <Section title="What I've owned">
-            <ul className="brief-list">
+            <ul className="brief-tiles">
               {OWNED.map(o => (
-                <li key={o.where}>
-                  <p className="v2-h3" style={{ fontSize: '1.125rem' }}>{o.where}</p>
-                  <p className="v2-meta" style={{ margin: '0.125rem 0 0.375rem' }}>{o.role}</p>
-                  <p className="v2-body">{o.text}</p>
+                <li key={o.where} className="brief-tile">
+                  <div className="brief-tile__head">
+                    <span className="brief-tile__icon" aria-hidden="true">{o.where[0]}</span>
+                    <div>
+                      <p className="brief-tile__title">{o.where}</p>
+                      <p className="brief-tile__sub">{o.role}</p>
+                    </div>
+                  </div>
+                  <p className="v2-body" style={{ marginTop: '0.75rem' }}>{o.text}</p>
                 </li>
               ))}
             </ul>
@@ -154,14 +167,17 @@ export default function Brief() {
           </Section>
 
           <Section title="See it working">
-            <ul className="brief-list">
+            <ul className="brief-tiles brief-tiles--grid">
               {PROOF.map(p => (
-                <li key={p.title} className="v2-body">
-                  <a className="brief-link" href={p.demoLink} {...external}>
-                    {p.title} · {p.demoLabel || 'Live demo'}
+                <li key={p.title}>
+                  <a className="brief-tile brief-tile--link" href={p.demoLink} {...external}>
+                    <span className="brief-tile__app" aria-hidden="true"><p.Icon /></span>
+                    <p className="brief-tile__title">{p.title}</p>
+                    <p className="brief-tile__sub">{p.tagline}</p>
+                    <span className="brief-tile__cta">
+                      {p.demoLabel || 'Live demo'} <span aria-hidden="true">↗</span>
+                    </span>
                   </a>
-                  <br />
-                  {p.tagline}
                 </li>
               ))}
             </ul>

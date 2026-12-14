@@ -39,7 +39,7 @@
 .brief-main { padding-block: clamp(1.25rem, 3vh, 2rem) clamp(4rem, 12vh, 7rem); }
 
 .brief-card {
-  max-width: 46rem;
+  max-width: 52rem;
   margin-inline: auto;
   padding: clamp(1.5rem, 4vw, 3rem);
   border-radius: 18px;
@@ -67,7 +67,8 @@
 }
 
 /* Specular rim: a 1px gradient ring, bright where the light hits. */
-.brief--winter .brief-card::before {
+.brief--winter .brief-card::before,
+.brief--winter .brief-tile::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -108,7 +109,7 @@
 
 /* Without side margins wide enough for the tree, the scene would sit behind
    the text, so it ends the page instead. */
-@media (max-width: 1200px) {
+@media (max-width: 1400px) {
   .brief-scene { position: relative; }
   .brief--winter .brief-main { padding-bottom: 1rem; }
 }
@@ -121,15 +122,92 @@
   gap: 1.125rem;
 }
 
-.brief-link {
-  color: var(--v2-text);
-  font-weight: 500;
-  text-decoration: underline;
-  text-decoration-color: var(--v2-line-strong);
-  text-underline-offset: 3px;
+/* Tiles for roles and projects, after macOS Control Center: each entry its
+   own rounded pane, a white icon in front of a bold title and quieter text. */
+.brief-tiles {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
 }
 
-.brief-link:hover { color: var(--v2-accent); text-decoration-color: currentColor; }
+.brief-tiles--grid { grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); }
+
+.brief-tile {
+  position: relative;
+  display: block;
+  height: 100%;
+  padding: 1rem 1.125rem 1.125rem;
+  border-radius: 24px;
+  background: var(--v2-surface-2);
+  border: 1px solid var(--v2-line);
+  color: inherit;
+  text-decoration: none;
+}
+
+.brief-tile__head { display: flex; align-items: center; gap: 0.75rem; }
+
+.brief-tile__icon,
+.brief-tile__app {
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: #fff;
+  color: #0a84ff;
+  font-family: var(--v2-body);
+  font-weight: 600;
+  font-size: 1.125rem;
+}
+
+.brief-tile__icon { width: 40px; height: 40px; border-radius: 50%; }
+
+.brief-tile__app {
+  width: 44px;
+  height: 44px;
+  margin-bottom: 0.875rem;
+  border-radius: 12px;
+  font-size: 1.375rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+.brief-tile__title {
+  margin: 0;
+  font-family: var(--v2-body);
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--v2-text);
+}
+
+.brief-tile__sub {
+  margin: 0.125rem 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--v2-text-3);
+}
+
+.brief-tile__cta {
+  display: inline-block;
+  margin-top: 0.75rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--v2-accent);
+}
+
+.brief-tile--link { transition: background var(--v2-t) var(--v2-ease); }
+.brief-tile--link:focus-visible { outline: 2px solid var(--v2-accent); outline-offset: 2px; }
+
+.brief--winter .brief-tile {
+  border: 0;
+  background: rgba(255, 255, 255, 0.07);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.25),
+    0 10px 24px -14px rgba(0, 0, 0, 0.6);
+}
+
+.brief--winter .brief-tile--link:hover { background: rgba(255, 255, 255, 0.12); }
 
 /* Browsers drop backgrounds when printing or saving as PDF, which would leave
    the winter page's light text on white paper. Print the paper palette. */
@@ -156,5 +234,8 @@
     padding: 0;
   }
 
-  .v2.brief .brief-card::before { display: none; }
+  .v2.brief .brief-card::before,
+  .v2.brief .brief-tile::before { display: none; }
+
+  .v2.brief .brief-tile { background: none; box-shadow: none; border: 1px solid #d9d0cb; }
 }
