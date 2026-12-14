@@ -2,7 +2,9 @@ import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import Snow from './brief/Snow';
 import WinterScene from './brief/WinterScene';
-import { LuBox, LuBrainCircuit, LuShirt } from 'react-icons/lu';
+import {
+  LuBox, LuBrainCircuit, LuFileText, LuGithub, LuHouse, LuLinkedin, LuMail, LuShirt,
+} from 'react-icons/lu';
 import { projects } from '../data/projects';
 import { RESUME_URL } from './v2/NavBar';
 import './v2/theme.css';
@@ -58,11 +60,13 @@ const PROOF = [
   })
   .filter(Boolean);
 
+const TAGLINE = ['Production AI Engineer', 'Founding Engineer @ NILA', 'MS CS @ University at Buffalo'];
+
 const CONTACT = [
-  { label: 'Email', href: 'mailto:esotericdeep@gmail.com' },
-  { label: 'LinkedIn', href: 'https://www.linkedin.com/in/deep-shahane/' },
-  { label: 'GitHub', href: 'https://github.com/Deep-De-coder' },
-  { label: 'Resume', href: RESUME_URL },
+  { label: 'Email', href: 'mailto:esotericdeep@gmail.com', Icon: LuMail },
+  { label: 'LinkedIn', href: 'https://www.linkedin.com/in/deep-shahane/', Icon: LuLinkedin },
+  { label: 'GitHub', href: 'https://github.com/Deep-De-coder', Icon: LuGithub },
+  { label: 'Resume', href: RESUME_URL, Icon: LuFileText },
 ];
 
 const external = { target: '_blank', rel: 'noopener noreferrer' };
@@ -124,18 +128,25 @@ export default function Brief() {
             Deep Shahane
           </h1>
 
-          <p className="v2-lede">
-            Production AI Engineer · Founding Engineer @ NILA · MS CS @ University at Buffalo
+          {/* Lines may break only between the phrases, never inside one. */}
+          <p className="v2-lede" style={{ maxWidth: 'none' }}>
+            {TAGLINE.map((phrase, i) => (
+              <React.Fragment key={phrase}>
+                {i > 0 && ' · '}
+                <span style={{ whiteSpace: 'nowrap' }}>{phrase}</span>
+              </React.Fragment>
+            ))}
           </p>
 
           <hr className="v2-rule" style={{ marginTop: 'clamp(2rem, 5vh, 2.75rem)' }} />
 
           <Section title="In 30 seconds">
             <p className="v2-body">
-              I build AI that holds up in production. Right now I&rsquo;m the founding engineer at
-              NILA, an AI-native tax platform that real CPA firms run on. Before that I was the only
-              engineer on Niti Pharma&rsquo;s first AI platform. What I care about most is AI output a
-              customer can trust and check.
+              I build <strong>AI that holds up in production</strong>. Right now I&rsquo;m the{' '}
+              <strong>founding engineer at NILA</strong>, an AI-native tax platform that{' '}
+              <strong>real CPA firms</strong> run on. Before that I was the{' '}
+              <strong>only engineer</strong> on Niti Pharma&rsquo;s first AI platform. What I care
+              about most is <strong>AI output a customer can trust and check</strong>.
             </p>
           </Section>
 
@@ -160,7 +171,7 @@ export default function Brief() {
             <ul className="brief-list">
               {HOW.map(h => (
                 <li key={h.lead} className="v2-body">
-                  <strong style={{ color: 'var(--v2-text)', fontWeight: 600 }}>{h.lead}</strong> {h.text}
+                  <strong>{h.lead}</strong> {h.text}
                 </li>
               ))}
             </ul>
@@ -184,18 +195,20 @@ export default function Brief() {
           </Section>
 
           <Section title="Contact">
-            <nav aria-label="Contact" style={{ display: 'flex', flexWrap: 'wrap', gap: '1.5rem' }}>
-              {CONTACT.map(c => (
+            <nav aria-label="Contact" className="brief-pills">
+              {CONTACT.map(({ label, href, Icon }) => (
                 <a
-                  key={c.label}
-                  className="v2-footer-link"
-                  href={c.href}
-                  {...(c.href.startsWith('mailto:') ? {} : external)}
+                  key={label}
+                  className="brief-pill"
+                  href={href}
+                  {...(href.startsWith('mailto:') ? {} : external)}
                 >
-                  {c.label}
+                  <Icon aria-hidden="true" /> {label}
                 </a>
               ))}
-              <Link className="v2-footer-link" to="/">Full portfolio</Link>
+              <Link className="brief-pill" to="/">
+                <LuHouse aria-hidden="true" /> Full portfolio
+              </Link>
             </nav>
           </Section>
         </div>

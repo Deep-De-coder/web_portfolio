@@ -36,6 +36,8 @@
     linear-gradient(180deg, #7aa7d9 0%, #b9d2ec 55%, #f3d9c6 100%);
 }
 
+.brief-card strong { color: var(--v2-text); font-weight: 600; }
+
 .brief-main { padding-block: clamp(1.25rem, 3vh, 2rem) clamp(4rem, 12vh, 7rem); }
 
 .brief-card {
@@ -68,7 +70,8 @@
 
 /* Specular rim: a 1px gradient ring, bright where the light hits. */
 .brief--winter .brief-card::before,
-.brief--winter .brief-tile::before {
+.brief--winter .brief-tile::before,
+.brief--winter .brief-pill::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -195,10 +198,42 @@
   color: var(--v2-accent);
 }
 
-.brief-tile--link { transition: background var(--v2-t) var(--v2-ease); }
-.brief-tile--link:focus-visible { outline: 2px solid var(--v2-accent); outline-offset: 2px; }
+/* Contact links as glass pills, the same material as the tiles. */
+.brief-pills { display: flex; flex-wrap: wrap; gap: 0.625rem; }
 
-.brief--winter .brief-tile {
+.brief-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.625rem 1.05rem;
+  border-radius: 999px;
+  font-family: var(--v2-body);
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--v2-text);
+  text-decoration: none;
+  background: var(--v2-surface-2);
+  border: 1px solid var(--v2-line);
+}
+
+.brief-pill svg { font-size: 1rem; color: var(--v2-accent); }
+
+.brief-tile,
+.brief-pill,
+.brief-tile__icon,
+.brief-tile__app {
+  transition:
+    transform var(--v2-t) var(--v2-ease),
+    background-color var(--v2-t) var(--v2-ease),
+    box-shadow var(--v2-t) var(--v2-ease);
+}
+
+.brief-tile--link:focus-visible,
+.brief-pill:focus-visible { outline: 2px solid var(--v2-accent); outline-offset: 2px; }
+
+.brief--winter .brief-tile,
+.brief--winter .brief-pill {
   border: 0;
   background: rgba(255, 255, 255, 0.07);
   box-shadow:
@@ -207,7 +242,28 @@
     0 10px 24px -14px rgba(0, 0, 0, 0.6);
 }
 
-.brief--winter .brief-tile--link:hover { background: rgba(255, 255, 255, 0.12); }
+/* Hover only where there is a pointer, so a tap on a phone doesn't leave a
+   tile stuck raised; the lift itself waits on motion being welcome. */
+@media (hover: hover) {
+  .brief-tile:hover,
+  .brief-pill:hover { border-color: var(--v2-line-strong); }
+
+  .brief--winter .brief-tile:hover,
+  .brief--winter .brief-pill:hover {
+    background: rgba(255, 255, 255, 0.13);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.28),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.25),
+      0 18px 36px -16px rgba(0, 0, 0, 0.75);
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .brief-tile:hover { transform: translateY(-3px); }
+  .brief-pill:hover { transform: translateY(-2px); }
+  .brief-tile:hover .brief-tile__icon,
+  .brief-tile:hover .brief-tile__app { transform: scale(1.08); }
+}
 
 /* Browsers drop backgrounds when printing or saving as PDF, which would leave
    the winter page's light text on white paper. Print the paper palette. */
@@ -235,7 +291,9 @@
   }
 
   .v2.brief .brief-card::before,
-  .v2.brief .brief-tile::before { display: none; }
+  .v2.brief .brief-tile::before,
+  .v2.brief .brief-pill::before { display: none; }
 
-  .v2.brief .brief-tile { background: none; box-shadow: none; border: 1px solid #d9d0cb; }
+  .v2.brief .brief-tile,
+  .v2.brief .brief-pill { background: none; box-shadow: none; border: 1px solid #d9d0cb; }
 }
