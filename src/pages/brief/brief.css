@@ -163,7 +163,10 @@
   font-size: 1.125rem;
 }
 
-.brief-tile__icon { width: 40px; height: 40px; border-radius: 50%; }
+.brief-tile__icon { width: 44px; height: 44px; border-radius: 50%; }
+
+/* Logos are square files with their own margin, on the same white disc. */
+.brief-tile__icon--logo { object-fit: cover; }
 
 .brief-tile__app {
   width: 44px;

@@ -6,6 +6,8 @@ import {
   LuBox, LuBrainCircuit, LuFileText, LuGithub, LuHouse, LuLinkedin, LuMail, LuShirt,
 } from 'react-icons/lu';
 import { projects } from '../data/projects';
+import nilaLogo from '../assets/nila logo.svg';
+import bragrLogo from '../assets/bragr logo.jpg';
 import { RESUME_URL } from './v2/NavBar';
 import './v2/theme.css';
 import './brief/brief.css';
@@ -17,6 +19,7 @@ const WINTER_MONTHS = [11, 0, 1];
 const OWNED = [
   {
     where: 'NILA',
+    logo: nilaLogo,
     role: 'Founding Engineer · May 2026 to present',
     text: 'I own the full stack: frontend, backend, AI infrastructure and multi-tenant SaaS. Raised agent accuracy 22% and cut latency from 4.5s to 900ms, at under 1¢ a turn.',
   },
@@ -27,6 +30,7 @@ const OWNED = [
   },
   {
     where: 'Bragr',
+    logo: bragrLogo,
     role: 'AI Engineer · Aug 2024 to Jan 2025',
     text: 'A startup building AI chat for live sports. Cut response latency from 30s to 10s and set up monitoring, tracing and evals from scratch.',
   },
@@ -155,7 +159,10 @@ export default function Brief() {
               {OWNED.map(o => (
                 <li key={o.where} className="brief-tile">
                   <div className="brief-tile__head">
-                    <span className="brief-tile__icon" aria-hidden="true">{o.where[0]}</span>
+                    {/* The name sits right beside it, so the logo adds nothing to read aloud. */}
+                    {o.logo
+                      ? <img className="brief-tile__icon brief-tile__icon--logo" src={o.logo} alt="" />
+                      : <span className="brief-tile__icon" aria-hidden="true">{o.where[0]}</span>}
                     <div>
                       <p className="brief-tile__title">{o.where}</p>
                       <p className="brief-tile__sub">{o.role}</p>
