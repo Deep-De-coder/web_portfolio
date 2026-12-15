@@ -60,3 +60,48 @@ export default function WinterScene() {
     </div>
   );
 }
+
+const LIGHT_COLORS = ['#ff5a5f', '#ffd76a', '#5fd38d', '#7cc4ff'];
+const LIGHT_WIRE = '#2c4536';
+
+// Drawn for a tile's top-left corner: its edges run along x = 16 and y = 16,
+// and its corner radius is 24. Each bulb is [x, y, angle it points outward].
+const BULBS = [
+  [212, 16, 0], [180, 16, -4], [148, 16, 4], [116, 16, -4], [84, 16, 4], [54, 16, -6],
+  [23, 23, -45],
+  [16, 54, -84], [16, 84, -96], [16, 114, -86],
+];
+const WIRE = 'M228 16 Q220 22 212 16 Q196 22 180 16 Q164 22 148 16 Q132 22 116 16 Q100 22 84 16 '
+  + 'Q69 22 54 16 Q39.8 25.4 23 23 Q25.4 39.8 16 54 Q22 69 16 84 Q22 99 16 114 Q22 122 16 130';
+
+// A string of Christmas lights round one corner of a tile: tl (top left) or
+// br (bottom right, the same string turned half a turn).
+export function ChristmasLights({ corner = 'tl' }) {
+  const glow = i => `brief-lights-${corner}-${i}`;
+  return (
+    <svg className={`brief-lights brief-lights--${corner}`} viewBox="0 0 240 140" aria-hidden="true">
+      <defs>
+        {LIGHT_COLORS.map((c, i) => (
+          <radialGradient key={c} id={glow(i)}>
+            <stop offset="0" stopColor={c} stopOpacity="0.8" />
+            <stop offset="1" stopColor={c} stopOpacity="0" />
+          </radialGradient>
+        ))}
+      </defs>
+      <path d={WIRE} fill="none" stroke={LIGHT_WIRE} strokeWidth="1.8" strokeLinecap="round" />
+      {BULBS.map(([x, y, angle], i) => {
+        const c = i % LIGHT_COLORS.length;
+        return (
+          <g key={i} transform={`translate(${x} ${y}) rotate(${angle})`}>
+            <g className="brief-lights__bulb" style={{ '--i': i }}>
+              <circle cy="-10" r="11" fill={`url(#${glow(c)})`} />
+              <ellipse cy="-10" rx="3.8" ry="6.2" fill={LIGHT_COLORS[c]} />
+              <ellipse cx="-1.3" cy="-12" rx="1" ry="2.2" fill="#fff" opacity="0.6" />
+            </g>
+            <rect x="-2.5" y="-4.5" width="5" height="5" rx="1.2" fill={LIGHT_WIRE} />
+          </g>
+        );
+      })}
+    </svg>
+  );
+}

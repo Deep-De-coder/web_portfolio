@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import Snow from './brief/Snow';
-import WinterScene from './brief/WinterScene';
+import WinterScene, { ChristmasLights } from './brief/WinterScene';
 import {
   LuBox, LuBrainCircuit, LuFileText, LuGithub, LuHouse, LuLinkedin, LuMail, LuShirt,
 } from 'react-icons/lu';
@@ -20,19 +20,21 @@ const OWNED = [
   {
     where: 'NILA',
     logo: nilaLogo,
+    lights: 'tl',
     role: 'Founding Engineer · May 2026 to present',
-    text: 'I own the full stack: frontend, backend, AI infrastructure and multi-tenant SaaS. Raised agent accuracy 22% and cut latency from 4.5s to 900ms, at under 1¢ a turn.',
+    text: <>I own the <strong>full stack</strong>: frontend, backend, AI infrastructure and multi-tenant SaaS. Raised <strong>agent accuracy 22%</strong> and cut <strong>latency from 4.5s to 900ms</strong>, at <strong>under $0.01 a turn</strong>.</>,
   },
   {
     where: 'Niti Pharma',
     role: 'AI Engineer · May 2025 to Apr 2026',
-    text: "The only engineer on the company's first AI platform. Cut daily manual work from 8 hours to under 2, and the error rate from 20% to 4%.",
+    text: <>The <strong>only engineer</strong> on the company&rsquo;s <strong>first AI platform</strong>. Cut daily manual work from <strong>8 hours to under 2</strong>, and the <strong>error rate from 20% to 4%</strong>.</>,
   },
   {
     where: 'Bragr',
     logo: bragrLogo,
+    lights: 'br',
     role: 'AI Engineer · Aug 2024 to Jan 2025',
-    text: 'A startup building AI chat for live sports. Cut response latency from 30s to 10s and set up monitoring, tracing and evals from scratch.',
+    text: <>A startup building <strong>AI chat for live sports</strong>. Cut <strong>response latency from 30s to 10s</strong> and set up <strong>monitoring, tracing and evals</strong> from scratch.</>,
   },
 ];
 
@@ -47,7 +49,7 @@ const HOW = [
   },
   {
     lead: 'Cost and latency are features.',
-    text: "Routing between Claude models (Haiku per turn, Sonnet for recovery) keeps NILA's agent under 1¢ a turn.",
+    text: "Routing between Claude models (Haiku per turn, Sonnet for recovery) keeps NILA's agent under $0.01 a turn.",
   },
 ];
 
@@ -145,7 +147,7 @@ export default function Brief() {
           <hr className="v2-rule" style={{ marginTop: 'clamp(2rem, 5vh, 2.75rem)' }} />
 
           <Section title="In 30 seconds">
-            <p className="v2-body">
+            <p className="v2-body brief-intro">
               I build <strong>AI that holds up in production</strong>. Right now I&rsquo;m the{' '}
               <strong>founding engineer at NILA</strong>, an AI-native tax platform that{' '}
               <strong>real CPA firms</strong> run on. Before that I was the{' '}
@@ -169,6 +171,7 @@ export default function Brief() {
                     </div>
                   </div>
                   <p className="v2-body" style={{ marginTop: '0.75rem' }}>{o.text}</p>
+                  {winter && o.lights && <ChristmasLights corner={o.lights} />}
                 </li>
               ))}
             </ul>
