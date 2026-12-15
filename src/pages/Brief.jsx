@@ -40,6 +40,14 @@ const OWNED = [
 
 const HOW = [
   {
+    lead: 'Customers set the roadmap.',
+    text: 'At NILA I turn objections from customer calls and live demos into shipped features. At Niti Pharma I shadowed the operators first, then automated the work I watched them do.',
+  },
+  {
+    lead: 'Unclear specs are normal.',
+    text: 'At NILA I built tax-software integrations from vendor sample files with no spec. At Niti Pharma I turned loose asks from 6 non-technical stakeholders into systems they run without me.',
+  },
+  {
     lead: 'Evals before launch.',
     text: 'At NILA, 555 offline tests over 34 real documents catch regressions before customers see them. At Niti Pharma I compared 12 AI configurations before going live.',
   },
@@ -152,7 +160,8 @@ export default function Brief() {
               <strong>founding engineer at NILA</strong>, an AI-native tax platform that{' '}
               <strong>real CPA firms</strong> run on. Before that I was the{' '}
               <strong>only engineer</strong> on Niti Pharma&rsquo;s first AI platform. What I care
-              about most is <strong>AI output a customer can trust and check</strong>.
+              about most is <strong>AI output a customer can trust and check</strong>. I&rsquo;m used
+              to starting from a customer and a vague problem, not a finished spec.
             </p>
           </Section>
 
