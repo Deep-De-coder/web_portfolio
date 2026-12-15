@@ -66,7 +66,7 @@ const PROOF = [
   })
   .filter(Boolean);
 
-const TAGLINE = ['Production AI Engineer', 'Founding Engineer @ NILA', 'MS CS @ University at Buffalo'];
+const TAGLINE = ['Founding Engineer @ NILA', 'MS CS @ University at Buffalo'];
 
 const CONTACT = [
   { label: 'Email', href: 'mailto:esotericdeep@gmail.com', Icon: LuMail },
