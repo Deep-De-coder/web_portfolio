@@ -55,10 +55,6 @@ const HOW = [
     lead: 'People approve what ships.',
     text: 'Nothing at NILA exports until a CPA approves it, with the source highlighted on the original PDF.',
   },
-  {
-    lead: 'Cost and latency are features.',
-    text: "Routing between Claude models (Haiku per turn, Sonnet for recovery) keeps NILA's agent under $0.01 a turn.",
-  },
 ];
 
 // Taken from projects.js so the links are the ones the home page shows. A
