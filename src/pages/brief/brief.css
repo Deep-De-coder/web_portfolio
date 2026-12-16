@@ -149,8 +149,21 @@
   gap: 1.125rem;
 }
 
-/* Tiles for roles and projects, after macOS Control Center: each entry its
-   own rounded pane, a white icon in front of a bold title and quieter text. */
+.brief-list--tight { gap: 0.375rem; }
+
+.brief-more {
+  display: inline-block;
+  margin-top: 1rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--v2-accent);
+  text-decoration: none;
+}
+
+.brief-more:hover { text-decoration: underline; }
+
+/* Tiles after macOS Control Center: each its own rounded glass pane, a white
+   app icon beside a bold title. */
 .brief-tiles {
   list-style: none;
   margin: 0;
@@ -160,6 +173,9 @@
 }
 
 .brief-tiles--grid { grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); }
+
+/* Three to a row leaves no room beside the icon, so the title goes under it. */
+.brief-tiles--grid .brief-tile__app { margin-bottom: 0.875rem; }
 
 .brief-tile {
   position: relative;
@@ -173,9 +189,6 @@
   text-decoration: none;
 }
 
-.brief-tile__head { display: flex; align-items: center; gap: 0.75rem; }
-
-.brief-tile__icon,
 .brief-tile__app {
   display: grid;
   place-items: center;
@@ -187,15 +200,9 @@
   font-size: 1.125rem;
 }
 
-.brief-tile__icon { width: 44px; height: 44px; border-radius: 50%; }
-
-/* Logos are square files with their own margin, on the same white disc. */
-.brief-tile__icon--logo { object-fit: cover; }
-
 .brief-tile__app {
   width: 44px;
   height: 44px;
-  margin-bottom: 0.875rem;
   border-radius: 12px;
   font-size: 1.375rem;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
@@ -210,20 +217,16 @@
   color: var(--v2-text);
 }
 
-.brief-tile__sub {
-  margin: 0.125rem 0 0;
-  font-size: 0.8125rem;
-  line-height: 1.45;
-  color: var(--v2-text-3);
-}
-
 .brief-tile__cta {
   display: inline-block;
-  margin-top: 0.75rem;
+  margin-top: 0.25rem;
   font-size: 0.8125rem;
   font-weight: 500;
   color: var(--v2-accent);
 }
+
+.brief-tile--row { display: flex; align-items: center; gap: 0.875rem; }
+.brief-tile--row .brief-tile__title { display: block; font-weight: 400; }
 
 /* Contact links as glass pills, the same material as the tiles. */
 .brief-pills { display: flex; flex-wrap: wrap; gap: 0.625rem; }
@@ -248,7 +251,6 @@
 
 .brief-tile,
 .brief-pill,
-.brief-tile__icon,
 .brief-tile__app {
   transition:
     transform var(--v2-t) var(--v2-ease),
@@ -257,7 +259,8 @@
 }
 
 .brief-tile--link:focus-visible,
-.brief-pill:focus-visible { outline: 2px solid var(--v2-accent); outline-offset: 2px; }
+.brief-pill:focus-visible,
+.brief-more:focus-visible { outline: 2px solid var(--v2-accent); outline-offset: 2px; }
 
 .brief--winter .brief-tile,
 .brief--winter .brief-pill {
@@ -288,7 +291,6 @@
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .brief-tile:hover { transform: translateY(-3px); }
   .brief-pill:hover { transform: translateY(-2px); }
-  .brief-tile:hover .brief-tile__icon,
   .brief-tile:hover .brief-tile__app { transform: scale(1.08); }
 }
 

@@ -3,11 +3,10 @@ import { Link } from 'react-router-dom';
 import Snow from './brief/Snow';
 import WinterScene, { ChristmasLights } from './brief/WinterScene';
 import {
-  LuBox, LuBrainCircuit, LuFileText, LuGithub, LuHouse, LuLinkedin, LuMail, LuShirt,
+  LuBox, LuBrainCircuit, LuFileText, LuGauge, LuGithub, LuHouse, LuLinkedin, LuMail, LuShirt,
+  LuCompass, LuLayers, LuUserCheck, LuUsers, LuWorkflow,
 } from 'react-icons/lu';
 import { projects } from '../data/projects';
-import nilaLogo from '../assets/nila logo.svg';
-import bragrLogo from '../assets/bragr logo.jpg';
 import { RESUME_URL } from './v2/NavBar';
 import './v2/theme.css';
 import './brief/brief.css';
@@ -16,59 +15,59 @@ import './brief/brief.css';
 const WINTER_MONTHS = [11, 0, 1];
 
 // Every figure below is also on the home page (src/data/experience.js); keep them in step.
-const OWNED = [
-  {
-    where: 'NILA',
-    logo: nilaLogo,
-    lights: 'tl',
-    role: 'Founding Engineer · May 2026 to present',
-    text: <>I own the <strong>full stack</strong>: frontend, backend, AI infrastructure and multi-tenant SaaS. Raised <strong>agent accuracy 22%</strong> and cut <strong>latency from 4.5s to 900ms</strong>, at <strong>under $0.01 a turn</strong>.</>,
-  },
-  {
-    where: 'Niti Pharma',
-    role: 'AI Engineer · May 2025 to Apr 2026',
-    text: <>The <strong>only engineer</strong> on the company&rsquo;s <strong>first AI platform</strong>. Cut daily manual work from <strong>8 hours to under 2</strong>, and the <strong>error rate from 20% to 4%</strong>.</>,
-  },
-  {
-    where: 'Bragr',
-    logo: bragrLogo,
-    lights: 'br',
-    role: 'AI Engineer · Aug 2024 to Jan 2025',
-    text: <>A startup building <strong>AI chat for live sports</strong>. Cut <strong>response latency from 30s to 10s</strong> and set up <strong>monitoring, tracing and evals</strong> from scratch.</>,
-  },
-];
-
 const HOW = [
   {
-    lead: 'Customers set the roadmap.',
-    text: 'At NILA I turn objections from customer calls and live demos into shipped features. At Niti Pharma I shadowed the operators first, then automated the work I watched them do.',
+    lead: 'Usage beats requirements',
+    Icon: LuUsers,
+    lights: 'tl',
+    text: <>Customers show you what they need <strong>once they start using the product</strong></>,
   },
   {
-    lead: 'Unclear specs are normal.',
-    text: 'At NILA I built tax-software integrations from vendor sample files with no spec. At Niti Pharma I turned loose asks from 6 non-technical stakeholders into systems they run without me.',
+    lead: 'Question the process before automating it',
+    Icon: LuWorkflow,
+    text: <>I break the work down step by step, <strong>automate what takes the most time</strong> and leave the rest alone</>,
   },
   {
-    lead: 'Evals before launch.',
-    text: 'At NILA, 555 offline tests over 34 real documents catch regressions before customers see them. At Niti Pharma I compared 12 AI configurations before going live.',
+    lead: 'Unclear specs are normal',
+    Icon: LuCompass,
+    text: <>I start from <strong>a customer and a vague problem</strong>, not a finished spec</>,
   },
   {
-    lead: 'People approve what ships.',
-    text: 'Nothing at NILA exports until a CPA approves it, with the source highlighted on the original PDF.',
+    lead: 'Measure before you ship',
+    Icon: LuGauge,
+    text: <>Every release runs against <strong>tests built from real documents</strong></>,
+  },
+  {
+    lead: 'People approve what ships',
+    Icon: LuUserCheck,
+    text: <>AI drafts, <strong>a person approves</strong>, and <strong>every value links back to its source</strong></>,
+  },
+  {
+    lead: 'Own it end to end',
+    Icon: LuLayers,
+    lights: 'br',
+    text: <>I own <strong>the whole stack</strong>, from database to UI to the AI behind it</>,
   },
 ];
 
-// Taken from projects.js so the links are the ones the home page shows. A
+// Links taken from projects.js so they are the ones the home page shows. A
 // renamed project drops off here rather than breaking the page.
-const PROOF = [
-  ['Dresser', LuShirt],
-  ['Agent Guard Memory', LuBrainCircuit],
-  ['2DGS SLAM (research)', LuBox],
+const BUILT = [
+  ['Dresser', 'Dresser', 'an AI outfit recommender', LuShirt],
+  ['Agent Guard Memory', 'Agent Guard Memory', 'an MCP memory server for AI agents', LuBrainCircuit],
+  ['2DGS SLAM (research)', '2DGS SLAM', 'my master’s research', LuBox],
 ]
-  .map(([title, Icon]) => {
+  .map(([title, name, what, Icon]) => {
     const p = projects.find(x => x.title === title);
-    return p && { ...p, Icon };
+    return p && { name, what, Icon, href: p.demoLink, label: p.demoLabel || 'Live demo' };
   })
   .filter(Boolean);
+
+const WHERE = [
+  ['NILA', 'Founding Engineer · May 2026 to present'],
+  ['Niti Pharma', 'AI Engineer, sole engineer · May 2025 to Apr 2026'],
+  ['Bragr', 'AI Engineer · Aug 2024 to Jan 2025'],
+];
 
 const TAGLINE = ['Founding Engineer @ NILA', 'MS CS @ University at Buffalo'];
 
@@ -90,13 +89,13 @@ function Section({ title, children }) {
   );
 }
 
-// The page to read in the five minutes before a meeting with Deep.
+// The page to read in the three minutes before a meeting with Deep.
 export default function Brief() {
   const winter = WINTER_MONTHS.includes(new Date().getMonth());
 
   useEffect(() => {
     const prevTitle = document.title;
-    document.title = '5-minute brief · Deep Shahane';
+    document.title = '3 Minute Brief · Deep Shahane';
     if (!winter) return () => { document.title = prevTitle; };
 
     // Morning at the top of the page, night at the end. index.css paints
@@ -132,7 +131,7 @@ export default function Brief() {
 
       <main className="v2-container brief-main" style={{ position: 'relative', zIndex: 2 }}>
         <div className="brief-card">
-          <p className="v2-eyebrow">5-minute brief</p>
+          <p className="v2-eyebrow">3 minute brief</p>
 
           <h1 className="v2-display" style={{ marginTop: '1rem', fontSize: 'clamp(2.5rem, 7vw, 4.5rem)' }}>
             Deep Shahane
@@ -150,63 +149,61 @@ export default function Brief() {
 
           <hr className="v2-rule" style={{ marginTop: 'clamp(2rem, 5vh, 2.75rem)' }} />
 
-          <Section title="In 30 seconds">
+          <Section title="What I do best">
             <p className="v2-body brief-intro">
-              I build <strong>AI that holds up in production</strong>. Right now I&rsquo;m the{' '}
-              <strong>founding engineer at NILA</strong>, an AI-native tax platform that{' '}
-              <strong>real CPA firms</strong> run on. Before that I was the{' '}
-              <strong>only engineer</strong> on Niti Pharma&rsquo;s first AI platform. What I care
-              about most is <strong>AI output a customer can trust and check</strong>. I&rsquo;m used
-              to starting from a customer and a vague problem, not a finished spec.
+              I build AI that <strong>makes someone&rsquo;s working day easier</strong>, and I learn
+              what that means by <strong>staying close to the people using it</strong>. I&rsquo;m
+              the <strong>founding engineer at NILA</strong>, an AI platform CPAs use to manage
+              their clients and tax work. Before that I was the <strong>only engineer at Niti
+              Pharma</strong>, where <strong>eight hours of daily manual work became under
+              two</strong>.
             </p>
           </Section>
 
-          <Section title="What I've owned">
-            <ul className="brief-tiles">
-              {OWNED.map(o => (
-                <li key={o.where} className="brief-tile">
-                  <div className="brief-tile__head">
-                    {/* The name sits right beside it, so the logo adds nothing to read aloud. */}
-                    {o.logo
-                      ? <img className="brief-tile__icon brief-tile__icon--logo" src={o.logo} alt="" />
-                      : <span className="brief-tile__icon" aria-hidden="true">{o.where[0]}</span>}
-                    <div>
-                      <p className="brief-tile__title">{o.where}</p>
-                      <p className="brief-tile__sub">{o.role}</p>
-                    </div>
-                  </div>
-                  <p className="v2-body" style={{ marginTop: '0.75rem' }}>{o.text}</p>
-                  {winter && o.lights && <ChristmasLights corner={o.lights} />}
-                </li>
-              ))}
-            </ul>
-          </Section>
-
-          <Section title="How I work">
-            <ul className="brief-list">
-              {HOW.map(h => (
-                <li key={h.lead} className="v2-body">
-                  <strong>{h.lead}</strong> {h.text}
-                </li>
-              ))}
-            </ul>
-          </Section>
-
-          <Section title="See it working">
+          <Section title="How I build">
             <ul className="brief-tiles brief-tiles--grid">
-              {PROOF.map(p => (
-                <li key={p.title}>
-                  <a className="brief-tile brief-tile--link" href={p.demoLink} {...external}>
+              {HOW.map(h => (
+                <li key={h.lead} className="brief-tile">
+                  <span className="brief-tile__app" aria-hidden="true"><h.Icon /></span>
+                  <p className="brief-tile__title">{h.lead}</p>
+                  <p className="v2-body" style={{ marginTop: '0.375rem' }}>{h.text}</p>
+                  {winter && h.lights && <ChristmasLights corner={h.lights} />}
+                </li>
+              ))}
+            </ul>
+          </Section>
+
+          <Section title="Built for real people">
+            <p className="v2-body">
+              Outside work I <strong>talk to people about problems they run into</strong>, build
+              something for them and <strong>put it live</strong>.
+            </p>
+            <ul className="brief-tiles" style={{ marginTop: '1rem' }}>
+              {BUILT.map(p => (
+                <li key={p.name}>
+                  <a className="brief-tile brief-tile--link brief-tile--row" href={p.href} {...external}>
                     <span className="brief-tile__app" aria-hidden="true"><p.Icon /></span>
-                    <p className="brief-tile__title">{p.title}</p>
-                    <p className="brief-tile__sub">{p.tagline}</p>
-                    <span className="brief-tile__cta">
-                      {p.demoLabel || 'Live demo'} <span aria-hidden="true">↗</span>
+                    <span>
+                      <span className="brief-tile__title"><strong>{p.name}</strong>, {p.what}</span>
+                      <span className="brief-tile__cta">
+                        {p.label} <span aria-hidden="true">↗</span>
+                      </span>
                     </span>
                   </a>
                 </li>
               ))}
             </ul>
+          </Section>
+
+          <Section title="Where">
+            <ul className="brief-list brief-list--tight">
+              {WHERE.map(([company, rest]) => (
+                <li key={company} className="v2-body"><strong>{company}</strong> &middot; {rest}</li>
+              ))}
+            </ul>
+            <a className="brief-more" href={RESUME_URL} {...external}>
+              Full resume <span aria-hidden="true">↗</span>
+            </a>
           </Section>
 
           <Section title="Contact">
