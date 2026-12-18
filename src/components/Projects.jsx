@@ -202,7 +202,7 @@ const Projects = () => {
                           </div>
                         </div>
                         {isMobile && (
-                          <span className="toggle-icon">
+                          <span className="toggle-icon" aria-hidden="true">
                             {isExpanded ? '▲' : '▼'}
                           </span>
                         )}

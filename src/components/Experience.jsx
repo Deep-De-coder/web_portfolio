@@ -73,7 +73,7 @@ const ExperienceCard = ({ experience }) => {
             <h3 className="company-name">{experience.company}</h3>
             <h2 className="position">{experience.title}</h2>
           </div>
-          <span className="toggle-icon">{expanded ? "▲" : "▼"}</span>
+          <span className="toggle-icon" aria-hidden="true">{expanded ? "▲" : "▼"}</span>
         </div>
       ) : (
         /* Web View: Always Visible */
