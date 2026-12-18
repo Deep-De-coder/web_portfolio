@@ -237,6 +237,7 @@ export default function NavBar() {
                   href={href}
                   className="v2-nav-link"
                   data-active={activeId === id}
+                  aria-current={activeId === id ? 'true' : undefined}
                   onClick={() => setMenuOpen(false)}
                   style={{ display: 'block', padding: '0.625rem 0' }}
                 >
