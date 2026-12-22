@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import "./Sidebar.css";
+import { copyToClipboard } from "../utils/copyToClipboard";
 import { FaGithub, FaLinkedin, FaCopy, FaCheck } from "react-icons/fa";
 import {
   FiMessageSquare,
@@ -74,37 +75,8 @@ const Sidebar = () => {
     return () => observer.disconnect();
   }, [isMobile]);
 
-  // The async clipboard API needs a secure context and permission, and is
-  // refused outright in some embedded views. Fall back to the legacy path
-  // before giving up, and report failure rather than doing nothing.
-  const writeClipboard = async (text) => {
-    try {
-      if (navigator.clipboard && window.isSecureContext) {
-        await navigator.clipboard.writeText(text);
-        return true;
-      }
-    } catch (err) {
-      // fall through to the legacy path
-    }
-    try {
-      const field = document.createElement("textarea");
-      field.value = text;
-      field.setAttribute("readonly", "");
-      field.style.position = "fixed";
-      field.style.top = "-1000px";
-      field.style.opacity = "0";
-      document.body.appendChild(field);
-      field.select();
-      const ok = document.execCommand("copy");
-      document.body.removeChild(field);
-      return ok;
-    } catch (err) {
-      return false;
-    }
-  };
-
   const handleCopyLink = async (key, url) => {
-    const ok = await writeClipboard(url);
+    const ok = await copyToClipboard(url);
     setCopyState({ key, ok });
     clearTimeout(copyResetRef.current);
     copyResetRef.current = setTimeout(() => setCopyState(null), 2000);
