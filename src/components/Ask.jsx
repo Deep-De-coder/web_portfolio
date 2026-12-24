@@ -18,6 +18,8 @@ const Ask = () => {
     const [modelProgress, setModelProgress] = useState(0);
     const [isStreaming, setIsStreaming] = useState(false);
     const [isInitializing, setIsInitializing] = useState(false);
+    // True from submit until the answer has finished, whichever path serves it.
+    const [isAnswering, setIsAnswering] = useState(false);
     const fullText = `AI Engineer. Ask about my work, projects or research.`;
 
     const messageEndRef = useRef(null);
@@ -77,7 +79,8 @@ const Ask = () => {
     const handleInputChange = (event) => setInputValue(event.target.value);
 
     // Simulate typing effect for backend fallback (kept for compatibility)
-    const simulateTypingEffect = (textToType, callback) => {
+    // Resolves once the whole text is on screen.
+    const simulateTypingEffect = (textToType, callback) => new Promise((resolve) => {
         let index = 0;
         const chunkSize = 4;
 
@@ -88,11 +91,12 @@ const Ask = () => {
                 typingEffectRef.current = requestAnimationFrame(step);
             } else {
                 typingEffectRef.current = null;
+                resolve();
             }
         };
 
         typingEffectRef.current = requestAnimationFrame(step);
-    };
+    });
 
     // Initialize WebLLM on first use
     const ensureWebLLMInitialized = async () => {
@@ -255,7 +259,7 @@ const Ask = () => {
         // Simulate typing effect for backend (optional, for UX consistency)
         setMessages((prev) => [...prev, { type: 'response', text: '' }]);
 
-        simulateTypingEffect(generatedText, (updatedText) => {
+        await simulateTypingEffect(generatedText, (updatedText) => {
             setMessages((prev) => {
                 let updatedMessages = [...prev];
                 updatedMessages[updatedMessages.length - 1] = { type: 'response', text: updatedText };
@@ -351,6 +355,18 @@ const Ask = () => {
         }
     };
 
+    // One question at a time: answers are written into the last message, so an
+    // overlapping question would have its bubble overwritten by the previous answer.
+    const submitQuestion = async (customQuery = null) => {
+        if (isAnswering) return;
+        setIsAnswering(true);
+        try {
+            await handleChatSubmit(customQuery);
+        } finally {
+            setIsAnswering(false);
+        }
+    };
+
     const handleCancel = () => {
         if (typingEffectRef.current !== null) {
             cancelAnimationFrame(typingEffectRef.current);
@@ -370,9 +386,7 @@ const Ask = () => {
     const handleKeyDown = (event) => {
         if (event.key === 'Enter' && !event.shiftKey) {
             event.preventDefault();
-            if (!isStreaming) {
-                handleChatSubmit();
-            }
+            submitQuestion();
         }
     };
 
@@ -388,9 +402,9 @@ const Ask = () => {
         };
         
         const query = queries[action];
-        if (query && !isStreaming && !isInitializing) {
+        if (query) {
             // Directly submit with the query
-            handleChatSubmit(query);
+            submitQuestion(query);
         }
     };
 
@@ -495,7 +509,7 @@ const Ask = () => {
                         value={inputValue}
                         onChange={handleInputChange}
                         onKeyDown={handleKeyDown}
-                        disabled={isStreaming || isInitializing}
+                        disabled={isAnswering}
                     />
                 </div>
                 {/* Quick Action Buttons */}
@@ -503,42 +517,42 @@ const Ask = () => {
                     <button 
                         className="quick-action-btn"
                         onClick={() => handleQuickAction('education')}
-                        disabled={isStreaming || isInitializing}
+                        disabled={isAnswering}
                     >
                         Education
                     </button>
                     <button 
                         className="quick-action-btn"
                         onClick={() => handleQuickAction('experience')}
-                        disabled={isStreaming || isInitializing}
+                        disabled={isAnswering}
                     >
                         Experience
                     </button>
                     <button 
                         className="quick-action-btn"
                         onClick={() => handleQuickAction('leadership')}
-                        disabled={isStreaming || isInitializing}
+                        disabled={isAnswering}
                     >
                         Leadership
                     </button>
                     <button 
                         className="quick-action-btn"
                         onClick={() => handleQuickAction('projects')}
-                        disabled={isStreaming || isInitializing}
+                        disabled={isAnswering}
                     >
                         Projects
                     </button>
                     <button 
                         className="quick-action-btn"
                         onClick={() => handleQuickAction('skills')}
-                        disabled={isStreaming || isInitializing}
+                        disabled={isAnswering}
                     >
                         Skills
                     </button>
                     <button 
                         className="quick-action-btn"
                         onClick={() => handleQuickAction('publications')}
-                        disabled={isStreaming || isInitializing}
+                        disabled={isAnswering}
                     >
                         Publications
                     </button>
@@ -567,8 +581,8 @@ const Ask = () => {
                     ) : (
                         <button
                             className="submit-button"
-                            onClick={() => handleChatSubmit()}
-                            disabled={isInitializing}
+                            onClick={() => submitQuestion()}
+                            disabled={isAnswering}
                             aria-label="Send message"
                         >
                             ↑
