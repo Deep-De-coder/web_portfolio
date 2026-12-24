@@ -164,7 +164,7 @@ export default function NavBar() {
             className="v2-btn v2-btn--ghost v2-nav-brief"
             style={{ padding: '0.5rem 0.875rem', fontSize: '0.8125rem' }}
           >
-            5-min brief
+            3 min brief
           </a>
           <a
             href={RESUME_URL}
@@ -245,7 +245,7 @@ export default function NavBar() {
                 </a>
               ))}
               <a href="/brief" className="v2-nav-link" style={{ display: 'block', padding: '0.625rem 0' }}>
-                5-minute brief
+                3 minute brief
               </a>
               <a href="/v2" className="v2-nav-link" style={{ display: 'block', padding: '0.625rem 0', color: 'var(--v2-text-4)' }}>
                 Classic portfolio
