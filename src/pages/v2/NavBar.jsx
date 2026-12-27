@@ -52,12 +52,17 @@ export default function NavBar() {
     const targets = LINKS.map(({ id }) => document.getElementById(id)).filter(Boolean);
     if (!targets.length) return undefined;
 
+    // Entries list only the sections that changed, so remember which ones are
+    // in the band: one leaving must not clear the one that replaced it.
+    const inBand = new Set();
     const observer = new IntersectionObserver(
       (entries) => {
-        const visible = entries
-          .filter((e) => e.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
-        setActiveId(visible.length ? visible[0].target.id : null);
+        entries.forEach(({ isIntersecting, target }) => {
+          if (isIntersecting) inBand.add(target.id);
+          else inBand.delete(target.id);
+        });
+        // The latest arrival wins while two sections share the band.
+        setActiveId([...inBand].at(-1) ?? null);
       },
       { rootMargin: '-45% 0px -45% 0px', threshold: 0 }
     );
