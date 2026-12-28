@@ -5,7 +5,8 @@ import * as THREE from 'three';
 /**
  * The crew around the companion: four small agents that assemble it when the
  * page opens, then split up. Two build a rocket behind it, launch it and start
- * the next one; the other two keep fitting the companion with upgrades.
+ * the next one; the other two keep fitting the companion with upgrades. When it
+ * flies off down the page the rocket is packed away and all four go along.
  *
  * Everything anybody carries is an "item" with a progress k: 0 is not there
  * yet, 1 is in place, and in between it is on its way. Agents only move k; the
@@ -44,8 +45,8 @@ const ROCKET = {
 };
 
 const UPGRADES = {
-  headphones: { at: [0, 0.9, 0], from: [-0.8, 0.7, 0.4] },
   jetpack: { at: [0, 0.15, -0.42], from: [-1.1, 0.3, 0.2] },
+  headphones: { at: [0, 0.9, 0], from: [-0.8, 0.7, 0.4] },
   core: { at: [0, 0.1, 0.34], from: [-1.0, -0.2, 0.6] },
   shoulders: { at: [0, 0.25, 0.05], from: [-1.1, 0.4, 0.5] },
   glasses: { at: [0, 0.83, 0.5], from: [-1.0, 0.2, 0.5] },
@@ -57,6 +58,8 @@ const UPGRADES = {
 // Where each agent waits. The first two look after the companion, the last
 // two after the rocket.
 const HOMES = [[-1.45, 1.15, 0.2], [-1.5, -0.35, 0.3], [1.6, 0.95, -0.6], [0.95, -1.15, 0.4]];
+// Closer in, for flying in the margin.
+const FORMATION = [[-1.05, 1.25, 0.2], [-1.1, -0.55, 0.3], [1.05, 1.05, 0.1], [1.1, -0.75, 0.3]];
 const isRocketCrew = (i) => i > 1;
 
 const UPGRADE_PAUSE = 5;
@@ -92,8 +95,10 @@ function makeWorkshop() {
     rocketIn: 0.5,
     // Seconds the companion stays pleased with an upgrade it just got.
     pleased: 0,
-    // Set by the companion while it is off the ground; lights the jetpack.
-    airborne: false,
+    // Set by the companion: jetpack flame, 0 is off.
+    thrust: 0,
+    // Whether it has left the hero for the margin.
+    flying: false,
   };
 }
 
@@ -124,6 +129,28 @@ function give(agent, item, pace, phase = 'fetch') {
   agent.job = { item, pace, phase, t: 0 };
 }
 
+/** Packs the rocket away and makes sure the jetpack is on, for the flight. */
+function prepareFlight(shop, dt) {
+  const { items, agents } = shop;
+  for (const name of Object.keys(ROCKET)) {
+    items[name].k = 0;
+    items[name].claimed = false;
+  }
+  shop.launch = null;
+  shop.rocketIn = 1;
+
+  const { jetpack } = items;
+  agents.forEach((a, i) => {
+    if (isRocketCrew(i) || a.job?.item === jetpack) a.job = null;
+  });
+  if (!jetpack.finish) {
+    jetpack.finish = FINISHES[0];
+    jetpack.material.color.set(jetpack.finish);
+  }
+  jetpack.claimed = true;
+  jetpack.k = Math.min(1, jetpack.k + dt * 3);
+}
+
 /** Hands out work, and moves the workshop on by dt seconds. */
 function advance(shop, dt) {
   const { items, agents } = shop;
@@ -148,9 +175,13 @@ function advance(shop, dt) {
     shop.awake += dt;
     shop.pleased = Math.max(0, shop.pleased - dt);
 
+    if (shop.flying) prepareFlight(shop, dt);
+
     // --- the rocket ------------------------------------------------------
     const stages = Object.keys(ROCKET).map((n) => items[n]);
-    if (shop.launch !== null) {
+    if (shop.flying) {
+      // Nothing to build on in the air.
+    } else if (shop.launch !== null) {
       shop.launch += dt;
       if (shop.launch > 3.2) {
         stages.forEach((s) => { s.k = 0; s.claimed = false; });
@@ -176,6 +207,8 @@ function advance(shop, dt) {
       shop.upgradeIn -= dt;
       if (shop.upgradeIn <= 0) {
         const names = Object.keys(UPGRADES);
+        // Never take the jetpack off in the air.
+        if (shop.flying && names[shop.upgradeCount % names.length] === 'jetpack') shop.upgradeCount += 1;
         const item = items[names[shop.upgradeCount % names.length]];
         item.finish = FINISHES[(shop.upgradeCount + Math.floor(shop.upgradeCount / names.length)) % FINISHES.length];
         const phase = item.k === 1 ? 'remove' : 'fetch';
@@ -223,7 +256,7 @@ function finish(shop) {
 
 const UP = new THREE.Vector3(0, 1, 0);
 
-function Agent({ shop, index, reduced }) {
+function Agent({ shop, index, reduced, flight }) {
   const agent = shop.agents[index];
   const colour = AGENT_COLOURS[index];
   const body = useRef();
@@ -258,10 +291,12 @@ function Agent({ shop, index, reduced }) {
         goal.y += Math.cos(t * 4 + index) * 0.04;
       }
     } else {
-      goal.set(...HOMES[index]);
+      goal.set(...(shop.flying ? FORMATION : HOMES)[index]);
       goal.x += Math.sin(t * 0.7 + index * 2) * 0.1;
       goal.y += Math.sin(t * 1.3 + index * 1.7) * 0.1;
     }
+    // At speed the crew strings out behind.
+    goal.y += flight.v * flight.p * (0.2 + index * 0.08);
     // Keep inside the frame, or an agent is cut off by the canvas edge.
     goal.x = THREE.MathUtils.clamp(goal.x, -1.72, 1.8);
     goal.y = THREE.MathUtils.clamp(goal.y, -1.4, 2.05);
@@ -339,7 +374,7 @@ function Rocket({ shop }) {
 
   useFrame((state) => {
     const t = shop.launch;
-    pad.current.visible = shop.awake !== null;
+    pad.current.visible = shop.awake !== null && !shop.flying;
     // A second of ignition, then away. It shrinks as it goes, so it is gone
     // before the edge of the canvas could cut it off.
     const flight = t === null ? 0 : Math.max(0, t - 1);
@@ -444,14 +479,14 @@ export function HeadUpgrades({ shop }) {
 function JetFlames({ shop }) {
   const node = useRef();
   useFrame((state) => {
-    node.current.visible = shop.airborne && shop.items.jetpack.k === 1;
-    node.current.scale.y = 1 + Math.sin(state.clock.elapsedTime * 45) * 0.25;
+    node.current.visible = shop.thrust > 0 && shop.items.jetpack.k === 1;
+    node.current.scale.y = shop.thrust + Math.sin(state.clock.elapsedTime * 45) * 0.25;
   });
   return (
-    <group ref={node} position={[0, -0.28, -0.42]} visible={false}>
-      {[-0.34, 0.34].map((x) => (
-        <mesh key={x} position={[x, -0.26, 0]} rotation={[Math.PI, 0, 0]}>
-          <coneGeometry args={[0.1, 0.5, 14]} />
+    <group ref={node} position={[0, -0.22, -0.36]} visible={false}>
+      {[-0.47, 0.47].map((x) => (
+        <mesh key={x} position={[x, -0.3, 0]} rotation={[Math.PI, 0, 0]}>
+          <coneGeometry args={[0.11, 0.6, 14]} />
           <meshBasicMaterial color="#f0b04f" toneMapped={false} />
         </mesh>
       ))}
@@ -466,8 +501,8 @@ export function TorsoUpgrades({ shop }) {
     <>
       <Part shop={shop} name="jetpack">
         {/* Set wide and high, so the tanks show past the shoulders. */}
-        {[-0.34, 0.34].map((x) => (
-          <group key={x} position={[x, 0.18, -0.42]}>
+        {[-0.47, 0.47].map((x) => (
+          <group key={x} position={[x, 0.24, -0.36]}>
             <mesh material={jetpack.material}>
               <capsuleGeometry args={[0.14, 0.46, 6, 18]} />
             </mesh>
@@ -513,7 +548,7 @@ export function TorsoUpgrades({ shop }) {
   );
 }
 
-export default function Crew({ shop, reduced }) {
+export default function Crew({ shop, reduced, flight }) {
   useFrame((_, delta) => {
     if (reduced) finish(shop);
     else advance(shop, Math.min(delta, 0.05));
@@ -521,7 +556,7 @@ export default function Crew({ shop, reduced }) {
   return (
     <>
       <Rocket shop={shop} />
-      {HOMES.map((_, i) => <Agent key={i} shop={shop} index={i} reduced={reduced} />)}
+      {HOMES.map((_, i) => <Agent key={i} shop={shop} index={i} reduced={reduced} flight={flight} />)}
     </>
   );
 }

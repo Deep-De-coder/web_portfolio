@@ -22,6 +22,9 @@ import Crew, { HeadUpgrades, Part, TorsoUpgrades, useWorkshop } from './AvatarCr
  * It is not there when the page opens: AvatarCrew's agents bring it in piece by
  * piece, and it wakes up once the last piece is on. From then on it watches them
  * whenever the pointer is still, smiles at each upgrade and cheers each launch.
+ *
+ * Scroll, and it flies down the page's left margin on its jetpack with the crew
+ * around it. Where there is no margin to fly in, it stays in the hero.
  */
 
 // Tuned for a paper ground: a warm clay shell with dark joints and a dark glass
@@ -35,6 +38,8 @@ const DARK = '#2a1f24';
 
 // How close the pointer has to come, in pixels, before it perks up and waves.
 const NOTICE_RADIUS = 170;
+// Tighter beside the text, or it would wave all the time someone is reading.
+const NOTICE_RADIUS_FLYING = 50;
 // The canvas is wider and taller than the figure, to give the crew room; this
 // much of each side is not the companion.
 const CREW_ROOM = { x: 55, y: 45 };
@@ -49,37 +54,95 @@ const POINTER_IDLE = 2500;
 const GRAVITY = 11;
 // Each click does the next one.
 const TRICKS = ['hop', 'spin', 'flip'];
+// Narrowest margin, in pixels, worth flying in; and the one that fits it full size.
+const MIN_MARGIN = 90;
+const FULL_MARGIN = 190;
+// Pixels of scroll over which it leaves the hero for the margin.
+const TAKE_OFF = 360;
 const BARS = [-0.12, -0.06, 0, 0.06, 0.12];
 
 /**
  * Window-wide pointer, plus how near it is to this canvas.
  * Kept in a ref: this updates every mouse move and must never re-render.
  */
-function usePointer(hostRef) {
+function usePointer(hostRef, hop, flight) {
   const pointer = useRef({ x: 0, y: 0, near: 0, movedAt: -Infinity });
 
   useEffect(() => {
     const onMove = (e) => {
-      pointer.current.movedAt = performance.now();
-      pointer.current.x = (e.clientX / window.innerWidth) * 2 - 1;
-      pointer.current.y = -((e.clientY / window.innerHeight) * 2 - 1);
-
       const host = hostRef.current;
       if (!host) return;
       const r = host.getBoundingClientRect();
+      const toward = (d, size) => Math.max(-1, Math.min(1, d / (size / 2)));
+      pointer.current.movedAt = performance.now();
+      pointer.current.x = toward(e.clientX - (r.left + r.right) / 2, window.innerWidth);
+      pointer.current.y = -toward(e.clientY - (r.top + r.bottom) / 2, window.innerHeight);
+
       // Distance to the box, not to its centre, so a tall figure is noticed
       // along its whole height rather than only beside its middle.
-      const dx = Math.max(r.left + CREW_ROOM.x - e.clientX, 0, e.clientX - r.right + CREW_ROOM.x);
-      const dy = Math.max(r.top + CREW_ROOM.y - e.clientY, 0, e.clientY - r.bottom + CREW_ROOM.y);
-      const dist = Math.hypot(dx, dy);
-      pointer.current.near = Math.max(0, 1 - dist / NOTICE_RADIUS);
+      const roomX = CREW_ROOM.x * flight.scale;
+      const roomY = CREW_ROOM.y * flight.scale;
+      const dx = Math.max(r.left + roomX - e.clientX, 0, e.clientX - r.right + roomX);
+      const dy = Math.max(r.top + roomY - e.clientY, 0, e.clientY - r.bottom + roomY);
+      const radius = flight.p > 0.5 ? NOTICE_RADIUS_FLYING : NOTICE_RADIUS;
+      pointer.current.near = Math.max(0, 1 - Math.hypot(dx, dy) / radius);
+    };
+    // On the window, because in flight it passes underneath the sections.
+    const onDown = (e) => {
+      onMove(e);
+      if (pointer.current.near === 1 && !e.target.closest?.('a, button, input, textarea, select')) hop.current += 1;
     };
 
     window.addEventListener('pointermove', onMove, { passive: true });
-    return () => window.removeEventListener('pointermove', onMove);
-  }, [hostRef]);
+    window.addEventListener('pointerdown', onDown, { passive: true });
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerdown', onDown);
+    };
+  }, [hostRef, hop, flight]);
 
   return pointer;
+}
+
+const mix = (a, b, k) => a + (b - a) * k;
+const clamp01 = (v) => Math.max(0, Math.min(1, v));
+
+/**
+ * Places the canvas between its slot in the hero and the left margin.
+ * flight: p is 0 in the hero and 1 in the margin, v the scroll speed from -1
+ * (up) to 1 (down), depth how far down the page it has got.
+ */
+function fly(host, flight, reduced, dt) {
+  const slot = host.parentElement.getBoundingClientRect();
+  const margin = slot.left;
+  const scroll = window.scrollY;
+  const speed = dt > 0 ? (scroll - (flight.scroll ?? scroll)) / dt / 1500 : 0;
+  flight.scroll = scroll;
+
+  if (reduced || margin < MIN_MARGIN) {
+    host.style.position = '';
+    host.style.transform = '';
+    flight.p = flight.v = 0;
+    flight.scale = 1;
+    return;
+  }
+
+  const range = document.documentElement.scrollHeight - window.innerHeight;
+  flight.v = damp(flight.v, Math.max(-1, Math.min(1, speed)), 5, dt);
+  flight.p = damp(flight.p, clamp01(scroll / TAKE_OFF), 7, dt);
+  flight.depth = damp(flight.depth, range > 0 ? clamp01(scroll / range) : 0, 5, dt);
+  if (scroll === 0 && flight.p < 0.002) flight.p = 0;
+
+  const k = flight.p * flight.p * (3 - 2 * flight.p);
+  flight.scale = mix(1, Math.min(1, margin / FULL_MARGIN), k);
+  const w = slot.width * flight.scale;
+  const h = slot.height * flight.scale;
+  // Mid-margin, but never further than this from the text on a wide screen.
+  const centre = Math.max(margin / 2, margin - 150);
+  const x = mix(slot.left, centre - w / 2, k);
+  const y = mix(slot.top, mix(80, window.innerHeight - h - 12, flight.depth), k);
+  Object.assign(host.style, { position: 'fixed', left: 0, top: 0, transformOrigin: '0 0' });
+  host.style.transform = `translate3d(${x}px, ${y}px, 0) scale(${flight.scale})`;
 }
 
 /** Erevna's state, as a ref so the render loop can read it for free. */
@@ -93,7 +156,7 @@ function damp(current, target, lambda, delta) {
   return current + (target - current) * Math.min(1, lambda * delta);
 }
 
-function Companion({ pointer, hop, reduced, status, shop }) {
+function Companion({ pointer, hop, reduced, status, shop, flight }) {
   const root = useRef();
   const head = useRef();
   const torso = useRef();
@@ -168,6 +231,10 @@ function Companion({ pointer, hop, reduced, status, shop }) {
     if (launching) {
       lookX = 0.95;
       lookY = Math.min(1, -0.6 + Math.max(0, shop.launch - 1) * 1.1);
+    } else if (awake && Math.abs(flight.v) > 0.12) {
+      // Eyes on where it is going.
+      lookX = 0.25;
+      lookY = -flight.v * 1.3;
     } else if (awake && !watching) {
       lookX = pointer.current.x;
       lookY = pointer.current.y;
@@ -224,6 +291,10 @@ function Companion({ pointer, hop, reduced, status, shop }) {
         0
       );
       if (p === 1) a.trick = null;
+    } else {
+      // Turns towards the text, leans into the scroll, and drifts as it hovers.
+      const flying = awake ? flight.p : 0;
+      root.current.rotation.set(flight.v * flying * 0.5, 0.3 * flying, Math.sin(t * 0.9) * 0.05 * flying - flight.v * flying * 0.16);
     }
     a.hopV -= GRAVITY * dt;
     a.hopY += a.hopV * dt;
@@ -231,7 +302,9 @@ function Companion({ pointer, hop, reduced, status, shop }) {
       a.hopY = 0;
       a.hopV = 0;
     }
-    shop.airborne = a.hopY > 0;
+    // The jetpack burns in every hop, and all the way down the page: low while
+    // hovering, hard while the page is moving.
+    shop.thrust = !awake ? 0 : Math.max(a.hopY > 0 ? 1 : 0, flight.p > 0.05 ? 0.75 + Math.abs(flight.v) * 1.1 : 0);
 
     // --- idle --------------------------------------------------------------
     const breathe = Math.sin(t * 1.15) * 0.035;
@@ -243,7 +316,7 @@ function Companion({ pointer, hop, reduced, status, shop }) {
     const rate = busy ? 2.6 : 1.7;
     [[leftLeg, leftKnee, 0], [rightLeg, rightKnee, Math.PI * 0.85]].forEach(([leg, knee, phase]) => {
       const swing = Math.sin(t * rate + phase);
-      const tuck = Math.min(1, a.hopY * 3) * 0.7;
+      const tuck = Math.max(Math.min(1, a.hopY * 3), awake ? Math.abs(flight.v) * flight.p : 0) * 0.7;
       if (leg.current) leg.current.rotation.x = swing * kick - tuck * 0.6;
       // Lags the hip, so the shin trails the thigh.
       if (knee.current) knee.current.rotation.x = kick * (1.4 + Math.sin(t * rate + phase - 0.9) * 1.4) + tuck * 1.4;
@@ -253,14 +326,16 @@ function Companion({ pointer, hop, reduced, status, shop }) {
     // go up for a launch. The wave is on z, the axis it visibly pivots on from
     // the front; positive z lifts the right arm away from the body.
     const raised = Math.max(a.wave, a.cheer);
+    // Arms out for balance at speed.
+    const spread = awake ? Math.abs(flight.v) * flight.p * 0.8 : 0;
     const pump = Math.sin(t * 11) * 0.16 * a.cheer;
     if (leftArm.current) {
       leftArm.current.rotation.x = Math.sin(t * 1.3 + 0.6) * 0.07 * (1 - a.cheer);
-      leftArm.current.rotation.z = -0.14 - a.perk * 0.12 - a.cheer * 2.3 - pump;
+      leftArm.current.rotation.z = -0.14 - a.perk * 0.12 - spread - a.cheer * 2.3 - pump;
     }
     if (rightArm.current) {
       rightArm.current.rotation.x = Math.sin(t * 1.3) * 0.07 * (1 - raised);
-      rightArm.current.rotation.z = 0.14 + raised * 2.1 + pump;
+      rightArm.current.rotation.z = 0.14 + spread * (1 - raised) + raised * 2.1 + pump;
     }
     const bend = -0.35 - Math.sin(t * 1.3) * 0.08;
     if (leftElbow.current) leftElbow.current.rotation.x = bend * (1 - a.cheer);
@@ -493,11 +568,17 @@ function Companion({ pointer, hop, reduced, status, shop }) {
 }
 
 function Rig({ hostRef, hop, reduced }) {
-  const pointer = usePointer(hostRef);
+  const flight = useMemo(() => ({ p: 0, v: 0, depth: 0, scale: 1, scroll: null }), []);
+  const pointer = usePointer(hostRef, hop, flight);
   const status = useAssistantStatus();
   const shop = useWorkshop();
   const key = useMemo(() => new THREE.Color(EYE), []);
   const rim = useMemo(() => new THREE.Color(ORBIT), []);
+
+  useFrame((_, delta) => {
+    if (hostRef.current) fly(hostRef.current, flight, reduced, Math.min(delta, 0.05));
+    shop.flying = flight.p > 0.05;
+  });
 
   return (
     <>
@@ -507,9 +588,9 @@ function Rig({ hostRef, hop, reduced }) {
       <pointLight position={[-1.6, -1.2, 2.4]} intensity={3} color={key} distance={9} />
       {/* Rim from behind-left: without it the shell disappears into the page. */}
       <directionalLight position={[-3.2, 2.2, -2.6]} intensity={2.2} color={rim} />
-      <Companion pointer={pointer} hop={hop} reduced={reduced} status={status} shop={shop} />
+      <Companion pointer={pointer} hop={hop} reduced={reduced} status={status} shop={shop} flight={flight} />
       <group position={[0, BASE_Y, 0]}>
-        <Crew shop={shop} reduced={reduced} />
+        <Crew shop={shop} reduced={reduced} flight={flight} />
       </group>
     </>
   );
@@ -538,13 +619,15 @@ export default function Avatar({ width = 280, height = 300, className = '', styl
       // Decorative, and every reaction it has is also available by just
       // moving the mouse, so it is not a control and takes no focus.
       aria-hidden="true"
-      onPointerDown={() => { hop.current += 1; }}
       style={{ width, height, cursor: reduced ? 'default' : 'pointer', ...style }}
     >
       <Canvas
         // Cap the pixel ratio: past 2x this costs fill rate and buys nothing
         // at this size. `frameloop` stays on so the idle motion continues.
         dpr={[1, 2]}
+        // Measure the box before its transform, or shrinking it in flight would
+        // resize the drawing as well.
+        resize={{ offsetSize: true, scroll: false }}
         camera={{ position: [0, 0, 5.66], fov: 42 }}
         gl={{ antialias: true, alpha: true, powerPreference: 'low-power' }}
         style={{ background: 'transparent' }}

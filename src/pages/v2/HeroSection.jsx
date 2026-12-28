@@ -129,11 +129,13 @@ export default function HeroSection() {
     >
       <div className="v2-container">
         <div className="hero-grid">
-          <motion.div {...rise(0.05)} style={{ width: AVATAR_W, height: AVATAR_H }}>
+          {/* Not a motion element: a transform here would trap the companion,
+              which leaves this box with position: fixed when you scroll. */}
+          <div style={{ width: AVATAR_W, height: AVATAR_H }}>
             <Suspense fallback={<div style={{ width: AVATAR_W, height: AVATAR_H }} />}>
               <Avatar width={AVATAR_W} height={AVATAR_H} />
             </Suspense>
-          </motion.div>
+          </div>
 
           <div style={{ minWidth: 0 }}>
             <motion.p
