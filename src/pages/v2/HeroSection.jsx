@@ -6,10 +6,9 @@ import { copyToClipboard } from '../../utils/copyToClipboard';
 // keeps the layout from shifting when it arrives.
 const Avatar = lazy(() => import('./Avatar'));
 
-// Taller than it is wide: the companion is a seated full figure now, not a
-// floating head, so a square box would crop its legs.
-const AVATAR_W = 170;
-const AVATAR_H = 210;
+// Room for the companion's full figure and for the crew working around it.
+const AVATAR_W = 280;
+const AVATAR_H = 300;
 const EASE = [0.16, 1, 0.3, 1];
 
 const RESUME = {
