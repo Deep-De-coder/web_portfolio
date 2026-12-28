@@ -45,6 +45,7 @@ const ROCKET = {
 
 const UPGRADES = {
   headphones: { at: [0, 0.9, 0], from: [-0.8, 0.7, 0.4] },
+  jetpack: { at: [0, 0.15, -0.42], from: [-1.1, 0.3, 0.2] },
   core: { at: [0, 0.1, 0.34], from: [-1.0, -0.2, 0.6] },
   shoulders: { at: [0, 0.25, 0.05], from: [-1.1, 0.4, 0.5] },
   glasses: { at: [0, 0.83, 0.5], from: [-1.0, 0.2, 0.5] },
@@ -89,6 +90,10 @@ function makeWorkshop() {
     upgradeCount: 0,
     launch: null,
     rocketIn: 0.5,
+    // Seconds the companion stays pleased with an upgrade it just got.
+    pleased: 0,
+    // Set by the companion while it is off the ground; lights the jetpack.
+    airborne: false,
   };
 }
 
@@ -141,6 +146,7 @@ function advance(shop, dt) {
     }
   } else {
     shop.awake += dt;
+    shop.pleased = Math.max(0, shop.pleased - dt);
 
     // --- the rocket ------------------------------------------------------
     const stages = Object.keys(ROCKET).map((n) => items[n]);
@@ -196,7 +202,10 @@ function advance(shop, dt) {
     if (job.phase === 'remove' && !job.helping) job.item.material.color.set(job.item.finish);
     job.phase = NEXT_PHASE[job.phase];
     job.t = 0;
-    if (!job.phase) agent.job = null;
+    if (!job.phase) {
+      agent.job = null;
+      if (job.item.material) shop.pleased = 1.8;
+    }
   }
 }
 
@@ -411,13 +420,13 @@ export function HeadUpgrades({ shop }) {
         ))}
       </Part>
       <Part shop={shop} name="glasses">
-        {[-0.24, 0.24].map((x) => (
-          <mesh key={x} position={[x, 0.05, 0.47]} material={glasses.material}>
-            <torusGeometry args={[0.165, 0.022, 8, 28]} />
+        {[-0.2, 0.2].map((x) => (
+          <mesh key={x} position={[x, 0.07, 0.485]} material={glasses.material}>
+            <torusGeometry args={[0.145, 0.02, 8, 28]} />
           </mesh>
         ))}
-        <mesh position={[0, 0.07, 0.47]} material={glasses.material}>
-          <boxGeometry args={[0.15, 0.028, 0.028]} />
+        <mesh position={[0, 0.09, 0.485]} material={glasses.material}>
+          <boxGeometry args={[0.12, 0.026, 0.026]} />
         </mesh>
       </Part>
       <Part shop={shop} name="dish">
@@ -432,11 +441,44 @@ export function HeadUpgrades({ shop }) {
   );
 }
 
+function JetFlames({ shop }) {
+  const node = useRef();
+  useFrame((state) => {
+    node.current.visible = shop.airborne && shop.items.jetpack.k === 1;
+    node.current.scale.y = 1 + Math.sin(state.clock.elapsedTime * 45) * 0.25;
+  });
+  return (
+    <group ref={node} position={[0, -0.28, -0.42]} visible={false}>
+      {[-0.34, 0.34].map((x) => (
+        <mesh key={x} position={[x, -0.26, 0]} rotation={[Math.PI, 0, 0]}>
+          <coneGeometry args={[0.1, 0.5, 14]} />
+          <meshBasicMaterial color="#f0b04f" toneMapped={false} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
 /** Upgrades that turn with the torso, in the torso's own space. */
 export function TorsoUpgrades({ shop }) {
-  const { core, shoulders, belt, scarf } = shop.items;
+  const { jetpack, core, shoulders, belt, scarf } = shop.items;
   return (
     <>
+      <Part shop={shop} name="jetpack">
+        {/* Set wide and high, so the tanks show past the shoulders. */}
+        {[-0.34, 0.34].map((x) => (
+          <group key={x} position={[x, 0.18, -0.42]}>
+            <mesh material={jetpack.material}>
+              <capsuleGeometry args={[0.14, 0.46, 6, 18]} />
+            </mesh>
+            <mesh position={[0, -0.4, 0]}>
+              <cylinderGeometry args={[0.07, 0.12, 0.12, 16]} />
+              <meshStandardMaterial color={SHELL} roughness={0.4} metalness={0.3} />
+            </mesh>
+          </group>
+        ))}
+        <JetFlames shop={shop} />
+      </Part>
       <Part shop={shop} name="core">
         <mesh position={[0, 0.1, 0.32]} rotation={[Math.PI / 2, 0, 0]} material={core.material}>
           <cylinderGeometry args={[0.1, 0.1, 0.04, 24]} />

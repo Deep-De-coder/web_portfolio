@@ -20,16 +20,18 @@ import Crew, { HeadUpgrades, Part, TorsoUpgrades, useWorkshop } from './AvatarCr
  * canvas, which is what makes it feel aware of you instead of like a widget.
  *
  * It is not there when the page opens: AvatarCrew's agents bring it in piece by
- * piece, and it wakes up once the last piece is on.
+ * piece, and it wakes up once the last piece is on. From then on it watches them
+ * whenever the pointer is still, smiles at each upgrade and cheers each launch.
  */
 
-// Tuned for a paper ground: a dark warm shell reads as an object on light
-// stock, lit eyes in a soft rose rather than a neon, and burgundy for the
-// orbit and the chest seam, tying it to the page accent. Teal is deliberately
+// Tuned for a paper ground: a warm clay shell with dark joints and a dark glass
+// face, lit in a soft rose rather than a neon, and burgundy for the orbit, ears
+// and soles, tying it to the page accent. Teal is deliberately
 // absent, since the page reserves that colour for a withdrawn result.
 const EYE = '#f2bcc8';
 const ORBIT = '#6e1f35';
-const SHELL = '#2a1f24';
+const SHELL = '#d8bfb2';
+const DARK = '#2a1f24';
 
 // How close the pointer has to come, in pixels, before it perks up and waves.
 const NOTICE_RADIUS = 170;
@@ -42,15 +44,23 @@ const CREW_ROOM = { x: 55, y: 45 };
 // much is what frames the whole body rather than the head.
 const BASE_Y = -0.3;
 
+// Pointer untouched for this long (ms) and it watches the crew instead.
+const POINTER_IDLE = 2500;
+const GRAVITY = 11;
+// Each click does the next one.
+const TRICKS = ['hop', 'spin', 'flip'];
+const BARS = [-0.12, -0.06, 0, 0.06, 0.12];
+
 /**
  * Window-wide pointer, plus how near it is to this canvas.
  * Kept in a ref: this updates every mouse move and must never re-render.
  */
 function usePointer(hostRef) {
-  const pointer = useRef({ x: 0, y: 0, near: 0 });
+  const pointer = useRef({ x: 0, y: 0, near: 0, movedAt: -Infinity });
 
   useEffect(() => {
     const onMove = (e) => {
+      pointer.current.movedAt = performance.now();
       pointer.current.x = (e.clientX / window.innerWidth) * 2 - 1;
       pointer.current.y = -((e.clientY / window.innerHeight) * 2 - 1);
 
@@ -89,18 +99,34 @@ function Companion({ pointer, hop, reduced, status, shop }) {
   const torso = useRef();
   const leftEye = useRef();
   const rightEye = useRef();
-  const eyeMat = useRef();
+  const happyEyes = useRef();
+  const mouth = useRef();
+  const cheeks = useRef();
+  const bars = useRef();
   const ring = useRef();
   const leftArm = useRef();
   const rightArm = useRef();
+  const leftElbow = useRef();
+  const rightElbow = useRef();
+  const leftKnee = useRef();
+  const rightKnee = useRef();
   const leftLeg = useRef();
   const rightLeg = useRef();
   const antenna = useRef();
 
+  // One material each, so the whole face pulses together.
+  const mats = useMemo(() => ({
+    shell: new THREE.MeshStandardMaterial({ color: SHELL, roughness: 0.42, metalness: 0.08 }),
+    dark: new THREE.MeshStandardMaterial({ color: DARK, roughness: 0.4, metalness: 0.25 }),
+    glass: new THREE.MeshStandardMaterial({ color: '#1b1216', roughness: 0.16, metalness: 0.3 }),
+    trim: new THREE.MeshStandardMaterial({ color: ORBIT, roughness: 0.45 }),
+    light: new THREE.MeshStandardMaterial({ color: EYE, emissive: EYE, emissiveIntensity: 1, toneMapped: false }),
+  }), []);
+
   const blink = useRef({ next: 2 + Math.random() * 3, closing: 0 });
   // Perk, wave and hop are each damped towards a target rather than set, so
   // every transition in and out of a reaction is smooth with no extra state.
-  const anim = useRef({ perk: 0, wave: 0, hopY: 0, hopV: 0, spin: 0, greeted: false });
+  const anim = useRef({ perk: 0, wave: 0, cheer: 0, happy: 0, hopY: 0, hopV: 0, spin: 0, greeted: false, cheered: false, tricks: 0, trick: null });
 
   useFrame((state, delta) => {
     // A long frame (a tab coming back, a slow paint) must not teleport the
@@ -120,7 +146,7 @@ function Companion({ pointer, hop, reduced, status, shop }) {
       if (ring.current) ring.current.rotation.z = 0.4;
       if (leftEye.current) leftEye.current.scale.set(1, 1, 1);
       if (rightEye.current) rightEye.current.scale.set(1, 1, 1);
-      if (eyeMat.current) eyeMat.current.emissiveIntensity = 1;
+      mats.light.emissiveIntensity = 1;
       return;
     }
 
@@ -132,8 +158,23 @@ function Companion({ pointer, hop, reduced, status, shop }) {
       a.greeted = true;
       hop.current = 1;
     }
-    const lookX = awake ? pointer.current.x : 0;
-    const lookY = awake ? pointer.current.y : 0;
+    // A launch takes its attention from anything else. Otherwise it looks at the
+    // pointer, or at the agent upgrading it once the pointer has gone still.
+    const launching = awake && shop.launch !== null;
+    const watching = performance.now() - pointer.current.movedAt > POINTER_IDLE;
+    const worker = shop.agents[0];
+    let lookX = 0;
+    let lookY = 0;
+    if (launching) {
+      lookX = 0.95;
+      lookY = Math.min(1, -0.6 + Math.max(0, shop.launch - 1) * 1.1);
+    } else if (awake && !watching) {
+      lookX = pointer.current.x;
+      lookY = pointer.current.y;
+    } else if (awake && worker.job) {
+      lookX = worker.pos.x * 0.6;
+      lookY = (worker.pos.y - 0.6) * 0.6;
+    }
     const near = awake ? pointer.current.near : 0;
     const greeting = awake && shop.awake < 2;
 
@@ -155,17 +196,42 @@ function Companion({ pointer, hop, reduced, status, shop }) {
     // the radius, or it waves at everyone scrolling past.
     a.wave = damp(a.wave, greeting || near > 0.55 ? 1 : 0, 7, dt);
 
+    // It cheers from lift-off until the rocket is gone.
+    const cheering = launching && shop.launch > 1;
+    a.cheer = damp(a.cheer, cheering ? 1 : 0, 7, dt);
+    if (cheering && !a.cheered) hop.current = 1;
+    a.cheered = cheering;
+    a.happy = damp(a.happy, cheering || greeting || near > 0.55 || shop.pleased > 0 ? 1 : 0, 9, dt);
+
     // Hop: a real spring, so the landing settles instead of stopping dead.
+    // With the jetpack fitted it goes higher. Clicks add a spin or a flip,
+    // timed to finish exactly on landing.
     if (hop.current > 0) {
-      a.hopV = 3.1;
+      if (a.hopY === 0) {
+        a.hopV = shop.items.jetpack.k === 1 ? 3.9 : 3.1;
+        const kind = greeting || cheering ? 'hop' : TRICKS[a.tricks++ % TRICKS.length];
+        a.trick = { kind, t: 0, length: (2 * a.hopV) / GRAVITY };
+      }
       hop.current = 0;
     }
-    a.hopV -= 11 * dt;
+    if (a.trick) {
+      a.trick.t += dt;
+      const p = Math.min(1, a.trick.t / a.trick.length);
+      const turn = p < 1 ? p * p * (3 - 2 * p) * Math.PI * 2 : 0;
+      root.current.rotation.set(
+        a.trick.kind === 'flip' ? -turn : 0,
+        a.trick.kind === 'spin' ? turn : 0,
+        0
+      );
+      if (p === 1) a.trick = null;
+    }
+    a.hopV -= GRAVITY * dt;
     a.hopY += a.hopV * dt;
     if (a.hopY <= 0) {
       a.hopY = 0;
       a.hopV = 0;
     }
+    shop.airborne = a.hopY > 0;
 
     // --- idle --------------------------------------------------------------
     const breathe = Math.sin(t * 1.15) * 0.035;
@@ -175,22 +241,32 @@ function Companion({ pointer, hop, reduced, status, shop }) {
     // attention and a little quicker while Erevna is working.
     const kick = awake ? 0.13 + a.perk * 0.07 : 0;
     const rate = busy ? 2.6 : 1.7;
-    if (leftLeg.current) leftLeg.current.rotation.x = Math.sin(t * rate) * kick;
-    if (rightLeg.current) rightLeg.current.rotation.x = Math.sin(t * rate + Math.PI * 0.85) * kick;
+    [[leftLeg, leftKnee, 0], [rightLeg, rightKnee, Math.PI * 0.85]].forEach(([leg, knee, phase]) => {
+      const swing = Math.sin(t * rate + phase);
+      const tuck = Math.min(1, a.hopY * 3) * 0.7;
+      if (leg.current) leg.current.rotation.x = swing * kick - tuck * 0.6;
+      // Lags the hip, so the shin trails the thigh.
+      if (knee.current) knee.current.rotation.x = kick * (1.4 + Math.sin(t * rate + phase - 0.9) * 1.4) + tuck * 1.4;
+    });
 
-    // Arms hang and sway; the right one lifts and waves when noticed.
+    // Arms hang and sway; the right one lifts and waves when noticed, and both
+    // go up for a launch. The wave is on z, the axis it visibly pivots on from
+    // the front; positive z lifts the right arm away from the body.
+    const raised = Math.max(a.wave, a.cheer);
+    const pump = Math.sin(t * 11) * 0.16 * a.cheer;
     if (leftArm.current) {
-      leftArm.current.rotation.x = Math.sin(t * 1.3 + 0.6) * 0.07;
-      leftArm.current.rotation.z = 0.17 - a.perk * 0.16;
+      leftArm.current.rotation.x = Math.sin(t * 1.3 + 0.6) * 0.07 * (1 - a.cheer);
+      leftArm.current.rotation.z = -0.14 - a.perk * 0.12 - a.cheer * 2.3 - pump;
     }
     if (rightArm.current) {
-      // Positive z swings the +x arm up and away from the body; negative
-      // folds it across the chest, which reads as clutching, not waving.
-      // The oscillation rides on z too, because that is the axis the arm
-      // visibly pivots on from the front. On x it only tilted towards the
-      // camera, which from straight on is almost no movement at all.
-      rightArm.current.rotation.z = -0.17 + a.wave * (2.45 + Math.sin(t * 8.5) * 0.3);
-      rightArm.current.rotation.x = Math.sin(t * 1.3) * 0.07 * (1 - a.wave);
+      rightArm.current.rotation.x = Math.sin(t * 1.3) * 0.07 * (1 - raised);
+      rightArm.current.rotation.z = 0.14 + raised * 2.1 + pump;
+    }
+    const bend = -0.35 - Math.sin(t * 1.3) * 0.08;
+    if (leftElbow.current) leftElbow.current.rotation.x = bend * (1 - a.cheer);
+    if (rightElbow.current) {
+      rightElbow.current.rotation.x = bend * (1 - raised);
+      rightElbow.current.rotation.z = a.wave * (1 - a.cheer) * (0.35 + Math.sin(t * 8.5) * 0.45);
     }
 
     // The antenna trails the head, so it whips a little when you move fast.
@@ -218,53 +294,89 @@ function Companion({ pointer, hop, reduced, status, shop }) {
     // Eyes widen on the way up from a hop and while it is perked up.
     const open = awake ? 0.12 + lid * 0.88 : 0.12;
     const wide = 1 + a.perk * 0.14 + Math.max(0, a.hopV) * 0.07;
-    if (leftEye.current) leftEye.current.scale.set(wide, open * wide, 1);
-    if (rightEye.current) rightEye.current.scale.set(wide, open * wide, 1);
+    // Pleased, the eyes close to a line and reopen as two upturned arcs.
+    const round = Math.max(0, 1 - a.happy * 2);
+    const arc = Math.max(0, a.happy * 2 - 1);
+    [leftEye, rightEye].forEach(({ current: eye }) => {
+      if (!eye) return;
+      eye.visible = round > 0.02;
+      eye.scale.set(wide, open * wide * round, 1);
+    });
+    if (happyEyes.current) {
+      happyEyes.current.visible = arc > 0.02;
+      happyEyes.current.scale.y = arc;
+    }
+    if (cheeks.current) {
+      cheeks.current.visible = arc > 0.02;
+      cheeks.current.scale.setScalar(arc);
+    }
+    if (mouth.current) {
+      // Flat asleep, a small smile awake, a wide one when pleased, and moving
+      // while Erevna is talking.
+      const smile = !awake ? 0.12 : busy ? 0.35 + Math.abs(Math.sin(t * 9)) * 0.6 : 0.55 + a.happy * 0.65;
+      mouth.current.scale.set(0.85 + a.happy * 0.45, damp(mouth.current.scale.y, smile, 14, dt), 1);
+    }
+    // Chest meter: a slow ripple at rest, busy while Erevna works.
+    bars.current?.children.forEach((bar, i) => {
+      const level = Math.abs(Math.sin(t * (busy ? 8 : 1.6) + i * 1.3));
+      bar.scale.y = awake ? 0.2 + level * (busy ? 0.8 : 0.45) : 0.12;
+    });
 
     // --- thinking ----------------------------------------------------------
     // While Erevna is loading or generating the eyes pulse and the orbit
     // accelerates, so the companion doubles as the status light for the one
     // genuinely unusual thing on the page.
-    if (eyeMat.current) {
-      const pulse = !awake ? 0.15 : busy ? 0.6 + Math.sin(t * 7) * 0.42 : 1.0;
-      eyeMat.current.emissiveIntensity = damp(eyeMat.current.emissiveIntensity, pulse, 9, dt);
-    }
+    const pulse = !awake ? 0.15 : busy ? 0.6 + Math.sin(t * 7) * 0.42 : 1.0;
+    mats.light.emissiveIntensity = damp(mats.light.emissiveIntensity, pulse, 9, dt);
     a.spin = damp(a.spin, busy ? 2.1 : 0.35, 2, dt);
     if (ring.current) ring.current.rotation.z += a.spin * dt;
   });
-
-  const shell = <meshStandardMaterial color={SHELL} roughness={0.42} metalness={0.22} />;
 
   return (
     <group ref={root} position={[0, BASE_Y, 0]}>
       {/* ---------------------------------------------------------- head */}
       <Part shop={shop} name="head">
       <group ref={head} position={[0, 0.78, 0]}>
-        <RoundedBox args={[1.06, 0.9, 0.84]} radius={0.27} smoothness={5}>
-          {shell}
-        </RoundedBox>
-
-        {/* Eyes sit proud of the face so the emissive reads as light rather
-            than paint. One shared material: they always pulse together. */}
-        {[-0.24, 0.24].map((x, i) => (
-          <mesh key={x} ref={i === 0 ? leftEye : rightEye} position={[x, 0.05, 0.44]}>
-            <capsuleGeometry args={[0.07, 0.05, 4, 12]} />
-            <meshStandardMaterial
-              ref={i === 0 ? eyeMat : undefined}
-              color={EYE}
-              emissive={EYE}
-              emissiveIntensity={1.0}
-              toneMapped={false}
-            />
+        <RoundedBox args={[1.06, 0.9, 0.84]} radius={0.27} smoothness={5} material={mats.shell} />
+        {/* The face: a pane of dark glass, everything on it lit. */}
+        <RoundedBox args={[0.86, 0.62, 0.5]} radius={0.2} smoothness={5} position={[0, 0.01, 0.21]} material={mats.glass} />
+        {[-0.53, 0.53].map((x) => (
+          <mesh key={x} position={[x, 0, 0]} rotation={[0, 0, Math.PI / 2]} material={mats.trim}>
+            <cylinderGeometry args={[0.13, 0.13, 0.1, 24]} />
           </mesh>
         ))}
+
+        {[-0.2, 0.2].map((x, i) => (
+          <mesh key={x} ref={i === 0 ? leftEye : rightEye} position={[x, 0.07, 0.46]} material={mats.light}>
+            <capsuleGeometry args={[0.065, 0.06, 4, 12]} />
+          </mesh>
+        ))}
+        <group ref={happyEyes} position={[0, 0.03, 0.47]} visible={false}>
+          {[-0.2, 0.2].map((x) => (
+            <mesh key={x} position={[x, 0, 0]} material={mats.light}>
+              <torusGeometry args={[0.08, 0.022, 8, 20, Math.PI]} />
+            </mesh>
+          ))}
+        </group>
+        <group ref={cheeks} position={[0, -0.09, 0.455]} visible={false}>
+          {[-0.29, 0.29].map((x) => (
+            <mesh key={x} position={[x, 0, 0]} scale={[1.4, 0.8, 0.3]}>
+              <sphereGeometry args={[0.04, 12, 8]} />
+              <meshBasicMaterial color="#b23a58" toneMapped={false} />
+            </mesh>
+          ))}
+        </group>
+        <group ref={mouth} position={[0, -0.1, 0.465]} scale={[0.85, 0.55, 1]}>
+          <mesh rotation={[0, 0, Math.PI]} material={mats.light}>
+            <torusGeometry args={[0.07, 0.016, 8, 20, Math.PI]} />
+          </mesh>
+        </group>
 
         {/* Antenna, pivoting at the skull so the tip trails the turn. */}
         <Part shop={shop} name="antenna">
         <group ref={antenna} position={[0, 0.44, 0]}>
-          <mesh position={[0, 0.17, 0]}>
+          <mesh position={[0, 0.17, 0]} material={mats.dark}>
             <cylinderGeometry args={[0.018, 0.022, 0.34, 8]} />
-            {shell}
           </mesh>
           <mesh position={[0, 0.37, 0]}>
             <sphereGeometry args={[0.073, 16, 16]} />
@@ -284,38 +396,51 @@ function Companion({ pointer, hop, reduced, status, shop }) {
       {/* --------------------------------------------------------- torso */}
       <Part shop={shop} name="torso">
       <group ref={torso}>
-        <mesh position={[0, 0.34, 0]}>
+        <mesh position={[0, 0.34, 0]} material={mats.dark}>
           <cylinderGeometry args={[0.15, 0.18, 0.16, 12]} />
-          {shell}
         </mesh>
 
-        <RoundedBox args={[0.86, 0.76, 0.62]} radius={0.2} smoothness={5} position={[0, -0.08, 0]}>
-          {shell}
-        </RoundedBox>
+        <RoundedBox args={[0.86, 0.76, 0.62]} radius={0.2} smoothness={5} position={[0, -0.08, 0]} material={mats.shell} />
 
-        {/* Chest seam: the page's accent, used as a line rather than a glow. */}
-        <mesh position={[0, -0.08, 0.315]}>
-          <boxGeometry args={[0.34, 0.016, 0.01]} />
-          <meshBasicMaterial color={ORBIT} toneMapped={false} />
-        </mesh>
+        <RoundedBox args={[0.4, 0.17, 0.05]} radius={0.024} smoothness={3} position={[0, -0.14, 0.305]} material={mats.glass} />
+        <group ref={bars} position={[0, -0.14, 0.334]}>
+          {BARS.map((x) => (
+            <mesh key={x} position={[x, 0, 0]} scale={[1, 0.4, 1]} material={mats.light}>
+              <boxGeometry args={[0.03, 0.12, 0.008]} />
+            </mesh>
+          ))}
+        </group>
 
         {/* Arms pivot at the shoulder, so a rotation swings the whole limb. */}
         {[
-          { ref: leftArm, name: 'leftArm', x: -0.55 },
-          { ref: rightArm, name: 'rightArm', x: 0.55 },
-        ].map(({ ref, name, x }) => (
+          { ref: leftArm, elbow: leftElbow, name: 'leftArm', x: -0.55 },
+          { ref: rightArm, elbow: rightElbow, name: 'rightArm', x: 0.55 },
+        ].map(({ ref, elbow, name, x }) => (
           // Clear of the torso's half-width and a little forward, or the
           // limb disappears into the body and the figure loses its arms.
           <Part key={name} shop={shop} name={name}>
           <group ref={ref} position={[x, 0.1, 0.1]}>
-            <mesh position={[0, -0.28, 0]}>
-              <capsuleGeometry args={[0.082, 0.42, 4, 12]} />
-              {shell}
+            <mesh material={mats.dark}>
+              <sphereGeometry args={[0.1, 16, 12]} />
             </mesh>
-            <mesh position={[0, -0.58, 0]}>
-              <sphereGeometry args={[0.105, 16, 16]} />
-              {shell}
+            <mesh position={[0, -0.15, 0]} material={mats.shell}>
+              <capsuleGeometry args={[0.078, 0.13, 4, 12]} />
             </mesh>
+            <group ref={elbow} position={[0, -0.3, 0]} rotation={[-0.35, 0, 0]}>
+              <mesh material={mats.dark}>
+                <sphereGeometry args={[0.08, 16, 12]} />
+              </mesh>
+              <mesh position={[0, -0.14, 0]} material={mats.shell}>
+                <capsuleGeometry args={[0.09, 0.1, 4, 12]} />
+              </mesh>
+              <mesh position={[0, -0.3, 0]} material={mats.dark}>
+                <sphereGeometry args={[0.1, 16, 16]} />
+              </mesh>
+              {/* Thumb, on the side nearer the body. */}
+              <mesh position={[-Math.sign(x) * 0.09, -0.29, 0.03]} rotation={[0, 0, -Math.sign(x) * 0.7]} material={mats.dark}>
+                <capsuleGeometry args={[0.032, 0.07, 4, 8]} />
+              </mesh>
+            </group>
           </group>
           </Part>
         ))}
@@ -325,23 +450,21 @@ function Companion({ pointer, hop, reduced, status, shop }) {
 
       {/* ---------------------------------------------------------- legs */}
       {[
-        { ref: leftLeg, name: 'leftLeg', x: -0.23 },
-        { ref: rightLeg, name: 'rightLeg', x: 0.23 },
-      ].map(({ ref, name, x }) => (
+        { ref: leftLeg, knee: leftKnee, name: 'leftLeg', x: -0.23 },
+        { ref: rightLeg, knee: rightKnee, name: 'rightLeg', x: 0.23 },
+      ].map(({ ref, knee, name, x }) => (
         <Part key={name} shop={shop} name={name}>
         <group ref={ref} position={[x, -0.44, 0.04]}>
-          <mesh position={[0, -0.26, 0]}>
-            <capsuleGeometry args={[0.095, 0.34, 4, 12]} />
-            {shell}
+          <mesh position={[0, -0.12, 0]} material={mats.dark}>
+            <capsuleGeometry args={[0.085, 0.14, 4, 12]} />
           </mesh>
-          <RoundedBox
-            args={[0.24, 0.13, 0.3]}
-            radius={0.06}
-            smoothness={4}
-            position={[0, -0.55, 0.07]}
-          >
-            {shell}
-          </RoundedBox>
+          <group ref={knee} position={[0, -0.27, 0]}>
+            <mesh position={[0, -0.12, 0]} material={mats.shell}>
+              <capsuleGeometry args={[0.105, 0.09, 4, 12]} />
+            </mesh>
+            <RoundedBox args={[0.26, 0.15, 0.34]} radius={0.07} smoothness={4} position={[0, -0.27, 0.07]} material={mats.shell} />
+            <RoundedBox args={[0.27, 0.05, 0.35]} radius={0.024} smoothness={3} position={[0, -0.34, 0.07]} material={mats.trim} />
+          </group>
         </group>
         </Part>
       ))}
@@ -353,7 +476,7 @@ function Companion({ pointer, hop, reduced, status, shop }) {
           so it stays level while the head turns, and it doubles as the
           thinking indicator. */}
       <Part shop={shop} name="ring">
-      <mesh ref={ring} position={[0, 0.6, 0]} rotation={[Math.PI / 2 - 0.38, 0, 0.1]}>
+      <mesh ref={ring} position={[0, 0.6, 0]} rotation={[Math.PI / 2 + 0.38, 0, 0.1]}>
         <torusGeometry args={[0.92, 0.013, 8, 64]} />
         <meshStandardMaterial
           color={ORBIT}
